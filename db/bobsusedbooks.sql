@@ -1,778 +1,474 @@
-USE [master]
-GO
-/****** Object:  Database [BobsUsedBookStore]    Script Date: 8/25/2025 8:23:45 AM ******/
-CREATE DATABASE [BobsUsedBookStore]
- CONTAINMENT = NONE
- ON  PRIMARY 
-( NAME = N'BobsUsedBookStore', FILENAME = N'D:\rdsdbdata\DATA\BobsUsedBookStore.mdf' , SIZE = 8192KB , MAXSIZE = UNLIMITED, FILEGROWTH = 65536KB )
- LOG ON 
-( NAME = N'BobsUsedBookStore_log', FILENAME = N'D:\rdsdbdata\DATA\BobsUsedBookStore_log.ldf' , SIZE = 8192KB , MAXSIZE = 2048GB , FILEGROWTH = 65536KB )
- WITH CATALOG_COLLATION = DATABASE_DEFAULT
-GO
-ALTER DATABASE [BobsUsedBookStore] SET COMPATIBILITY_LEVEL = 150
-GO
-IF (1 = FULLTEXTSERVICEPROPERTY('IsFullTextInstalled'))
-begin
-EXEC [BobsUsedBookStore].[dbo].[sp_fulltext_database] @action = 'enable'
-end
-GO
-ALTER DATABASE [BobsUsedBookStore] SET ANSI_NULL_DEFAULT OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET ANSI_NULLS OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET ANSI_PADDING OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET ANSI_WARNINGS OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET ARITHABORT OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET AUTO_CLOSE OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET AUTO_SHRINK OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET AUTO_UPDATE_STATISTICS ON 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET CURSOR_CLOSE_ON_COMMIT OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET CURSOR_DEFAULT  GLOBAL 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET CONCAT_NULL_YIELDS_NULL OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET NUMERIC_ROUNDABORT OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET QUOTED_IDENTIFIER OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET RECURSIVE_TRIGGERS OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET  ENABLE_BROKER 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET AUTO_UPDATE_STATISTICS_ASYNC OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET DATE_CORRELATION_OPTIMIZATION OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET TRUSTWORTHY OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET ALLOW_SNAPSHOT_ISOLATION OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET PARAMETERIZATION SIMPLE 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET READ_COMMITTED_SNAPSHOT ON 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET HONOR_BROKER_PRIORITY OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET RECOVERY FULL 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET  MULTI_USER 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET PAGE_VERIFY CHECKSUM  
-GO
-ALTER DATABASE [BobsUsedBookStore] SET DB_CHAINING OFF 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET FILESTREAM( NON_TRANSACTED_ACCESS = OFF ) 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET TARGET_RECOVERY_TIME = 60 SECONDS 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET DELAYED_DURABILITY = DISABLED 
-GO
-ALTER DATABASE [BobsUsedBookStore] SET ACCELERATED_DATABASE_RECOVERY = OFF  
-GO
-ALTER DATABASE [BobsUsedBookStore] SET QUERY_STORE = OFF
-GO
-USE [BobsUsedBookStore]
-GO
-/****** Object:  User [sqladmin]    Script Date: 8/25/2025 8:23:45 AM ******/
-CREATE USER [sqladmin] FOR LOGIN [sqladmin] WITH DEFAULT_SCHEMA=[dbo]
-GO
-ALTER ROLE [db_owner] ADD MEMBER [sqladmin]
-GO
-/****** Object:  UserDefinedDataType [dbo].[AccountNumber]    Script Date: 8/25/2025 8:23:45 AM ******/
-CREATE TYPE [dbo].[AccountNumber] FROM [nvarchar](30) NULL
-GO
-/****** Object:  UserDefinedDataType [dbo].[Flag]    Script Date: 8/25/2025 8:23:45 AM ******/
-CREATE TYPE [dbo].[Flag] FROM [bit] NOT NULL
-GO
-/****** Object:  UserDefinedDataType [dbo].[Name]    Script Date: 8/25/2025 8:23:45 AM ******/
-CREATE TYPE [dbo].[Name] FROM [nvarchar](100) NULL
-GO
-/****** Object:  UserDefinedDataType [dbo].[NameStyle]    Script Date: 8/25/2025 8:23:45 AM ******/
-CREATE TYPE [dbo].[NameStyle] FROM [bit] NOT NULL
-GO
-/****** Object:  UserDefinedDataType [dbo].[OrderNumber]    Script Date: 8/25/2025 8:23:45 AM ******/
-CREATE TYPE [dbo].[OrderNumber] FROM [nvarchar](50) NULL
-GO
-/****** Object:  UserDefinedDataType [dbo].[Phone]    Script Date: 8/25/2025 8:23:45 AM ******/
-CREATE TYPE [dbo].[Phone] FROM [nvarchar](50) NULL
-GO
-/****** Object:  UserDefinedFunction [dbo].[ufnCalculateCustomerLifetimeValue]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
+-- PostgreSQL version of BobsUsedBookStore database
+-- Converted from SQL Server
 
-CREATE   FUNCTION [dbo].[ufnCalculateCustomerLifetimeValue]
-(
-    @CustomerID INT
+-- \c bobsusedbooks
+
+-- Create user if needed
+-- CREATE USER sqladmin WITH PASSWORD 'your_password';
+-- GRANT ALL PRIVILEGES ON DATABASE bobsusedbooks TO sqladmin;
+
+-- User-defined types are replaced with base PostgreSQL types inline
+/****** Object:  UserDefinedFunction [dbo].[ufnCalculateCustomerLifetimeValue] ******/
+
+CREATE OR REPLACE FUNCTION ufncalculatecustomerlifetimevalue(
+    p_customerid int
 )
 RETURNS DECIMAL(10, 2)
-AS
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_total_spent DECIMAL(10, 2);
+    v_first_order_date DATE;
+    v_days_since_first_order int;
+    v_lifetime_value DECIMAL(10, 2);
 BEGIN
-    DECLARE @TotalSpent DECIMAL(10, 2);
-    DECLARE @FirstOrderDate DATE;
-    DECLARE @DaysSinceFirstOrder INT;
-    DECLARE @LifetimeValue DECIMAL(10, 2);
-    
-    SELECT 
-        @TotalSpent = SUM([TotalAmount]),
-        @FirstOrderDate = MIN([OrderDate])
-    FROM [dbo].[Shopping]
-    WHERE [CustomerID] = @CustomerID AND TRIM([Status]) != 'Refund Requested';
-    
-    SET @DaysSinceFirstOrder = DATEDIFF(DAY, @FirstOrderDate, GETDATE());
-    
-    IF @DaysSinceFirstOrder = 0
-        SET @LifetimeValue = @TotalSpent;
+    SELECT
+        SUM("TotalAmount"),
+        MIN("OrderDate"::date)
+    INTO v_total_spent, v_first_order_date
+    FROM "Shopping"
+    WHERE "CustomerID" = p_customerid AND TRIM("Status") != 'Refund Requested';
+
+    v_days_since_first_order := DATE_PART('day', CURRENT_DATE - v_first_order_date)::int;
+
+    IF v_days_since_first_order = 0 THEN
+        v_lifetime_value := v_total_spent;
     ELSE
-        SET @LifetimeValue = (@TotalSpent / @DaysSinceFirstOrder) * 365.25;
-    
-    RETURN @LifetimeValue;
+        v_lifetime_value := (v_total_spent / v_days_since_first_order) * 365.25;
+    END IF;
+
+    RETURN v_lifetime_value;
 END;
+$$;
+/****** Object:  UserDefinedFunction [dbo].[ufnGetAccountingEndDate] ******/
 
-GO
-/****** Object:  UserDefinedFunction [dbo].[ufnGetAccountingEndDate]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
+CREATE OR REPLACE FUNCTION ufngetaccountingenddate()
+RETURNS timestamp
+LANGUAGE sql
+AS $$
+    SELECT TIMESTAMP '2004-07-01' - INTERVAL '2 milliseconds';
+$$;
+/****** Object:  UserDefinedFunction [dbo].[ufnGetAccountingStartDate] ******/
 
-CREATE FUNCTION [dbo].[ufnGetAccountingEndDate]()
-RETURNS [datetime] 
-AS 
-BEGIN
-    RETURN DATEADD(millisecond, -2, CONVERT(datetime, '20040701', 112));
-END;
+CREATE OR REPLACE FUNCTION ufngetaccountingstartdate()
+RETURNS timestamp
+LANGUAGE sql
+AS $$
+    SELECT TIMESTAMP '2003-07-01';
+$$;
+/****** Object:  UserDefinedFunction [dbo].[ufnGetDocumentStatusText] ******/
 
-GO
-/****** Object:  UserDefinedFunction [dbo].[ufnGetAccountingStartDate]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-            
-CREATE FUNCTION [dbo].[ufnGetAccountingStartDate]()
-RETURNS [datetime] 
-AS 
-BEGIN
-    RETURN CONVERT(datetime, '20030701', 112);
-END;
+CREATE OR REPLACE FUNCTION ufngetdocumentstatustext(p_status smallint)
+RETURNS text
+LANGUAGE sql
+AS $$
+    SELECT CASE p_status
+        WHEN 1 THEN 'Pending approval'
+        WHEN 2 THEN 'Approved'
+        WHEN 3 THEN 'Obsolete'
+        ELSE '** Invalid **'
+    END;
+$$;
+/****** Object:  UserDefinedFunction [dbo].[ufnGetPurchaseOrderStatusText] ******/
 
-GO
-/****** Object:  UserDefinedFunction [dbo].[ufnGetDocumentStatusText]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-            
-CREATE FUNCTION [dbo].[ufnGetDocumentStatusText](@Status [tinyint])
-RETURNS [nvarchar](16) 
-AS 
-BEGIN
-    DECLARE @ret [nvarchar](16);
+CREATE OR REPLACE FUNCTION ufngetpurchaseorderstatustext(p_status smallint)
+RETURNS text
+LANGUAGE sql
+AS $$
+    SELECT CASE p_status
+        WHEN 1 THEN 'Pending'
+        WHEN 2 THEN 'Approved'
+        WHEN 3 THEN 'Rejected'
+        WHEN 4 THEN 'Complete'
+        ELSE '** Invalid **'
+    END;
+$$;
+/****** Object:  UserDefinedFunction [dbo].[ufnGetSalesOrderStatusText] ******/
 
-    SET @ret = 
-        CASE @Status
-            WHEN 1 THEN N'Pending approval'
-            WHEN 2 THEN N'Approved'
-            WHEN 3 THEN N'Obsolete'
-            ELSE N'** Invalid **'
-        END;
-    
-    RETURN @ret
-END;
+CREATE OR REPLACE FUNCTION ufngetsalesorderstatustext(p_status smallint)
+RETURNS text
+LANGUAGE sql
+AS $$
+    SELECT CASE p_status
+        WHEN 1 THEN 'In process'
+        WHEN 2 THEN 'Approved'
+        WHEN 3 THEN 'Backordered'
+        WHEN 4 THEN 'Rejected'
+        WHEN 5 THEN 'Shipped'
+        WHEN 6 THEN 'Cancelled'
+        ELSE '** Invalid **'
+    END;
+$$;
+/****** Object:  Table [dbo].[Members] ******/
 
-GO
-/****** Object:  UserDefinedFunction [dbo].[ufnGetPurchaseOrderStatusText]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-          
-CREATE FUNCTION [dbo].[ufnGetPurchaseOrderStatusText](@Status [tinyint])
-RETURNS [nvarchar](15) 
-AS 
-BEGIN
-    DECLARE @ret [nvarchar](15);
+CREATE TABLE "Members"(
+	"CustomerID" int NOT NULL,
+	"FirstName" varchar(50) NULL,
+	"LastName" varchar(50) NULL,
+	"Email" varchar(100) NULL,
+	"Phone" varchar(20) NULL,
+	"RegistrationDate" date NULL,
+	"TotalOrderSum" decimal(10, 2) NULL,
+PRIMARY KEY ("CustomerID")
+);
+/****** Object:  Table [dbo].[Shopping] ******/
 
-    SET @ret = 
-        CASE @Status
-            WHEN 1 THEN 'Pending'
-            WHEN 2 THEN 'Approved'
-            WHEN 3 THEN 'Rejected'
-            WHEN 4 THEN 'Complete'
-            ELSE '** Invalid **'
-        END;
-    
-    RETURN @ret
-END;
-
-GO
-/****** Object:  UserDefinedFunction [dbo].[ufnGetSalesOrderStatusText]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-            
-CREATE FUNCTION [dbo].[ufnGetSalesOrderStatusText](@Status [tinyint])
-RETURNS [nvarchar](15) 
-AS 
-BEGIN
-    DECLARE @ret [nvarchar](15);
-
-    SET @ret = 
-        CASE @Status
-            WHEN 1 THEN 'In process'
-            WHEN 2 THEN 'Approved'
-            WHEN 3 THEN 'Backordered'
-            WHEN 4 THEN 'Rejected'
-            WHEN 5 THEN 'Shipped'
-            WHEN 6 THEN 'Cancelled'
-            ELSE '** Invalid **'
-        END;
-    
-    RETURN @ret
-END;
-
-GO
-/****** Object:  Table [dbo].[Members]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Members](
-	[CustomerID] [int] NOT NULL,
-	[FirstName] [nvarchar](50) NULL,
-	[LastName] [nvarchar](50) NULL,
-	[Email] [nvarchar](100) NULL,
-	[Phone] [nvarchar](20) NULL,
-	[RegistrationDate] [date] NULL,
-	[TotalOrderSum] [decimal](10, 2) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[CustomerID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[Shopping]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Shopping](
-	[OrderID] [int] NOT NULL,
-	[CustomerID] [int] NULL,
-	[OrderDate] [datetime] NULL,
-	[TotalAmount] [decimal](10, 2) NULL,
-	[Status] [nvarchar](20) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[OrderID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-/****** Object:  View [dbo].[VwTopMembers]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
+CREATE TABLE "Shopping"(
+	"OrderID" int NOT NULL,
+	"CustomerID" int NULL,
+	"OrderDate" timestamp NULL,
+	"TotalAmount" decimal(10, 2) NULL,
+	"Status" varchar(20) NULL,
+PRIMARY KEY ("OrderID")
+);
+/****** Object:  View [dbo].[VwTopMembers] ******/
 
 -- Create views
-CREATE VIEW [dbo].[VwTopMembers] AS
-SELECT * 
+CREATE OR REPLACE VIEW "VwTopMembers" AS
+SELECT *
 FROM (
-    SELECT TOP 50 PERCENT 
-        c.[CustomerID], 
-        c.[FirstName], 
-        c.[LastName], 
-        SUM(o.[TotalAmount]) AS [TotalSpent]
-    FROM [dbo].[Members] c
-    JOIN [dbo].[Shopping] o ON c.[CustomerID] = o.[CustomerID]
-    GROUP BY c.[CustomerID], c.[FirstName], c.[LastName]
-    ORDER BY [TotalSpent] DESC
-) sub;
+    SELECT
+        c."CustomerID",
+        c."FirstName",
+        c."LastName",
+        SUM(o."TotalAmount") AS "TotalSpent",
+        ROW_NUMBER() OVER (ORDER BY SUM(o."TotalAmount") DESC) AS rn,
+        COUNT(*) OVER () AS total_count
+    FROM "Members" c
+    JOIN "Shopping" o ON c."CustomerID" = o."CustomerID"
+    GROUP BY c."CustomerID", c."FirstName", c."LastName"
+) sub
+WHERE rn <= CEIL(total_count / 2.0);
+/****** Object:  Table [dbo].[Coupons] ******/
 
-GO
-/****** Object:  Table [dbo].[Coupons]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Coupons](
-	[TicketID] [int] NOT NULL,
-	[CustomerID] [int] NULL,
-	[OrderID] [int] NULL,
-	[IssueDescription] [nvarchar](max) NULL,
-	[CreatedDate] [datetime] NULL,
-	[ResolvedDate] [datetime] NULL,
-	[Status] [nvarchar](20) NULL,
-	[OSUser] [varchar](10) NULL,
-PRIMARY KEY CLUSTERED 
-(
-	[TicketID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  View [dbo].[VwOpenCoupons]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
+CREATE TABLE "Coupons"(
+	"TicketID" int NOT NULL,
+	"CustomerID" int NULL,
+	"OrderID" int NULL,
+	"IssueDescription" text NULL,
+	"CreatedDate" timestamp NULL,
+	"ResolvedDate" timestamp NULL,
+	"Status" varchar(20) NULL,
+	"OSUser" varchar(10) NULL,
+PRIMARY KEY ("TicketID")
+);
+/****** Object:  View [dbo].[VwOpenCoupons] ******/
 
-CREATE VIEW [dbo].[VwOpenCoupons] AS
-SELECT 
-    t.[TicketID], 
-    c.[FirstName], 
-    c.[LastName], 
-    t.[IssueDescription], 
-    t.[CreatedDate], 
-    DATEDIFF(DAY, t.[CreatedDate], GETDATE()) AS [DaysOpen]
-FROM [dbo].[Coupons] t
-JOIN [dbo].[Members] c ON t.[CustomerID] = c.[CustomerID]
-WHERE t.[Status] = 'Open' AND t.[OSUser] = CURRENT_USER;
+CREATE OR REPLACE VIEW "VwOpenCoupons" AS
+SELECT
+    t."TicketID",
+    c."FirstName",
+    c."LastName",
+    t."IssueDescription",
+    t."CreatedDate",
+    (CURRENT_DATE - t."CreatedDate"::date) AS "DaysOpen"
+FROM "Coupons" t
+JOIN "Members" c ON t."CustomerID" = c."CustomerID"
+WHERE t."Status" = 'Open' AND t."OSUser" = CURRENT_USER;
+/****** Object:  View [dbo].[VwCustomerShopping] ******/
 
-GO
-/****** Object:  View [dbo].[VwCustomerShopping]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE VIEW [dbo].[VwCustomerShopping] AS
-SELECT 
-    o.[OrderID],
-    c.[FirstName] + ' ' + c.[LastName] AS [CustomerName],
-    o.[OrderDate],
-    o.[TotalAmount],
-    o.[Status],
-    FORMATMESSAGE(
+CREATE OR REPLACE VIEW "VwCustomerShopping" AS
+SELECT
+    o."OrderID",
+    c."FirstName" || ' ' || c."LastName" AS "CustomerName",
+    o."OrderDate",
+    o."TotalAmount",
+    o."Status",
+    format(
         'Hi, %s! Your order #%s for $%s will be shipped shortly. Thank you!',
-        c.[FirstName],
-        CAST(o.[OrderID] AS VARCHAR),
-        CAST(o.[TotalAmount] AS VARCHAR)
-    ) AS [GreetingMessage]
-FROM [dbo].[Shopping] o
-JOIN [dbo].[Members] c ON c.[CustomerID] = o.[CustomerID];
+        c."FirstName",
+        o."OrderID"::varchar,
+        o."TotalAmount"::varchar
+    ) AS "GreetingMessage"
+FROM "Shopping" o
+JOIN "Members" c ON c."CustomerID" = o."CustomerID";
+/****** Object:  Table [dbo].[ProductSales] ******/
 
-GO
-/****** Object:  Table [dbo].[ProductSales]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[ProductSales](
-	[SaleID] [numeric](18, 0) NOT NULL,
-	[ProductID] [int] NOT NULL,
-	[SaleDate] [date] NOT NULL,
-	[Quantity] [numeric](10, 0) NOT NULL,
-	[UnitPrice] [numeric](9, 2) NOT NULL,
-	[TotalAmount] [numeric](11, 2) NOT NULL,
-	[CustomerID] [int] NOT NULL,
-	[SalePrice] [numeric](9, 2) NULL,
-	[RegionID] [numeric](10, 0) NULL
-) ON [PRIMARY]
-GO
-/****** Object:  View [dbo].[VwRegionalSales]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
+CREATE TABLE "ProductSales"(
+	"SaleID" numeric(18, 0) NOT NULL,
+	"ProductID" int NOT NULL,
+	"SaleDate" date NOT NULL,
+	"Quantity" numeric(10, 0) NOT NULL,
+	"UnitPrice" numeric(9, 2) NOT NULL,
+	"TotalAmount" numeric(11, 2) NOT NULL,
+	"CustomerID" int NOT NULL,
+	"SalePrice" numeric(9, 2) NULL,
+	"RegionID" numeric(10, 0) NULL
+);
+/****** Object:  View [dbo].[VwRegionalSales] ******/
 
-CREATE VIEW [dbo].[VwRegionalSales] ([RegionName], [RegionSalesSum]) AS
-SELECT 
-    CHOOSE([RegionID], 
-           'North America', 'Europe', 'Asia', 'South America', 'Africa', 
-           'Australia', 'Middle East', 'Central America', 'Eastern Europe', 
-           'Western Europe') AS [RegionName],
-    SUM([Quantity] * [SalePrice]) AS [RegionSalesSum]
-FROM [dbo].[ProductSales]
-GROUP BY CHOOSE([RegionID], 
-                'North America', 'Europe', 'Asia', 'South America', 'Africa', 
-                'Australia', 'Middle East', 'Central America', 'Eastern Europe', 
-                'Western Europe');
+CREATE OR REPLACE VIEW "VwRegionalSales" ("RegionName", "RegionSalesSum") AS
+SELECT
+    CASE "RegionID"::int
+        WHEN 1 THEN 'North America'
+        WHEN 2 THEN 'Europe'
+        WHEN 3 THEN 'Asia'
+        WHEN 4 THEN 'South America'
+        WHEN 5 THEN 'Africa'
+        WHEN 6 THEN 'Australia'
+        WHEN 7 THEN 'Middle East'
+        WHEN 8 THEN 'Central America'
+        WHEN 9 THEN 'Eastern Europe'
+        WHEN 10 THEN 'Western Europe'
+        ELSE NULL
+    END AS "RegionName",
+    SUM("Quantity" * "SalePrice") AS "RegionSalesSum"
+FROM "ProductSales"
+GROUP BY "RegionID"::int;
+/****** Object:  UserDefinedFunction [dbo].[ufnLeadingZeros] ******/
 
-GO
-/****** Object:  UserDefinedFunction [dbo].[ufnLeadingZeros]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-                    
-CREATE FUNCTION [dbo].[ufnLeadingZeros](
-    @Value int
-) 
-RETURNS varchar(8) 
-WITH SCHEMABINDING 
-AS 
-BEGIN
-    DECLARE @ReturnValue varchar(8);
+CREATE OR REPLACE FUNCTION ufnleadingzeros(p_value int)
+RETURNS varchar(8)
+LANGUAGE sql
+AS $$
+    SELECT LPAD(p_value::varchar, 8, '0');
+$$;
+/****** Object:  Table [dbo].[Address] ******/
 
-    SET @ReturnValue = CONVERT(varchar(8), @Value);
-    SET @ReturnValue = REPLICATE('0', 8 - DATALENGTH(@ReturnValue)) + @ReturnValue;
+CREATE TABLE "Address"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"AddressLine1" text NOT NULL,
+	"AddressLine2" text NULL,
+	"City" text NOT NULL,
+	"State" text NOT NULL,
+	"Country" text NOT NULL,
+	"ZipCode" text NOT NULL,
+	"CustomerId" int NOT NULL,
+	"IsActive" boolean NOT NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_Address" PRIMARY KEY ("Id")
+);
+/****** Object:  Table [dbo].[Author] ******/
 
-    RETURN (@ReturnValue);
-END;
+CREATE TABLE "Author"(
+	"BusinessEntityID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"NationalIDNumber" varchar(15) NOT NULL,
+	"LoginID" varchar(256) NOT NULL,
+	"OrganizationNode" varchar(50) NULL,
+	"JobTitle" varchar(50) NOT NULL,
+	"BirthDate" date NOT NULL,
+	"MaritalStatus" char(1) NOT NULL,
+	"Gender" char(1) NOT NULL,
+	"HireDate" date NOT NULL,
+	"VacationHours" smallint NOT NULL,
+	"CurrentFlag" boolean NOT NULL,
+	"ModifiedDate" timestamp NOT NULL,
+ CONSTRAINT "PK_Author_BusinessEntityID" PRIMARY KEY ("BusinessEntityID")
+);
+/****** Object:  Table [dbo].[BillOfMaterials] ******/
 
-GO
-/****** Object:  Table [dbo].[Address]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Address](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[AddressLine1] [nvarchar](max) NOT NULL,
-	[AddressLine2] [nvarchar](max) NULL,
-	[City] [nvarchar](max) NOT NULL,
-	[State] [nvarchar](max) NOT NULL,
-	[Country] [nvarchar](max) NOT NULL,
-	[ZipCode] [nvarchar](max) NOT NULL,
-	[CustomerId] [int] NOT NULL,
-	[IsActive] [bit] NOT NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_Address] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[Author]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Author](
-	[BusinessEntityID] [int] IDENTITY(1,1) NOT NULL,
-	[NationalIDNumber] [nvarchar](15) NOT NULL,
-	[LoginID] [nvarchar](256) NOT NULL,
-	[OrganizationNode] [nvarchar](50) NULL,
-	[JobTitle] [nvarchar](50) NOT NULL,
-	[BirthDate] [date] NOT NULL,
-	[MaritalStatus] [nchar](1) NOT NULL,
-	[Gender] [nchar](1) NOT NULL,
-	[HireDate] [date] NOT NULL,
-	[VacationHours] [smallint] NOT NULL,
-	[CurrentFlag] [dbo].[Flag] NOT NULL,
-	[ModifiedDate] [datetime] NOT NULL,
- CONSTRAINT [PK_Author_BusinessEntityID] PRIMARY KEY CLUSTERED 
-(
-	[BusinessEntityID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[BillOfMaterials]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[BillOfMaterials](
-	[BillOfMaterialsID] [int] IDENTITY(1,1) NOT NULL,
-	[ProductAssemblyID] [int] NULL,
-	[ComponentID] [int] NOT NULL,
-	[StartDate] [datetime] NOT NULL,
-	[EndDate] [datetime] NULL,
-	[UnitMeasureCode] [nchar](3) NOT NULL,
-	[BOMLevel] [smallint] NOT NULL,
-	[PerAssemblyQty] [decimal](8, 2) NOT NULL,
-	[ModifiedDate] [datetime] NOT NULL,
- CONSTRAINT [PK_BillOfMaterials_BillOfMaterialsID] PRIMARY KEY CLUSTERED 
-(
-	[BillOfMaterialsID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[Book]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Book](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[Name] [nvarchar](max) NOT NULL,
-	[Author] [nvarchar](max) NOT NULL,
-	[Year] [int] NULL,
-	[ISBN] [nvarchar](max) NOT NULL,
-	[PublisherId] [int] NOT NULL,
-	[BookTypeId] [int] NOT NULL,
-	[GenreId] [int] NOT NULL,
-	[ConditionId] [int] NOT NULL,
-	[CoverImageUrl] [nvarchar](max) NULL,
-	[Summary] [nvarchar](max) NULL,
-	[Price] [decimal](18, 2) NOT NULL,
-	[Quantity] [int] NOT NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_Book] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[Customer]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Customer](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[Sub] [nvarchar](450) NOT NULL,
-	[Username] [nvarchar](max) NULL,
-	[FirstName] [nvarchar](max) NULL,
-	[LastName] [nvarchar](max) NULL,
-	[Email] [nvarchar](max) NULL,
-	[DateOfBirth] [datetime2](7) NULL,
-	[Phone] [nvarchar](max) NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_Customer] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[DatabaseLog]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[DatabaseLog](
-	[DatabaseLogID] [int] IDENTITY(1,1) NOT NULL,
-	[PostTime] [datetime] NOT NULL,
-	[DatabaseUser] [nvarchar](128) NOT NULL,
-	[Event] [nvarchar](128) NOT NULL,
-	[Schema] [nvarchar](128) NULL,
-	[Object] [nvarchar](128) NULL,
-	[TSQL] [nvarchar](max) NOT NULL,
-	[XmlEvent] [xml] NOT NULL,
- CONSTRAINT [PK_DatabaseLog_DatabaseLogID] PRIMARY KEY CLUSTERED 
-(
-	[DatabaseLogID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[ErrorLog]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[ErrorLog](
-	[ErrorLogID] [int] IDENTITY(1,1) NOT NULL,
-	[ErrorTime] [datetime] NOT NULL,
-	[UserName] [nvarchar](128) NOT NULL,
-	[ErrorNumber] [int] NOT NULL,
-	[ErrorSeverity] [int] NULL,
-	[ErrorState] [int] NULL,
-	[ErrorProcedure] [nvarchar](126) NULL,
-	[ErrorLine] [int] NULL,
-	[ErrorMessage] [nvarchar](4000) NOT NULL,
- CONSTRAINT [PK_ErrorLog_ErrorLogID] PRIMARY KEY CLUSTERED 
-(
-	[ErrorLogID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[Offer]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Offer](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[Author] [nvarchar](max) NOT NULL,
-	[ISBN] [nvarchar](max) NOT NULL,
-	[BookName] [nvarchar](max) NOT NULL,
-	[FrontUrl] [nvarchar](max) NULL,
-	[GenreId] [int] NOT NULL,
-	[ConditionId] [int] NOT NULL,
-	[PublisherId] [int] NOT NULL,
-	[BookTypeId] [int] NOT NULL,
-	[Summary] [nvarchar](max) NULL,
-	[OfferStatus] [int] NOT NULL,
-	[Comment] [nvarchar](max) NULL,
-	[CustomerId] [int] NOT NULL,
-	[BookPrice] [decimal](18, 2) NOT NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_Offer] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[Order]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Order](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[CustomerId] [int] NOT NULL,
-	[AddressId] [int] NOT NULL,
-	[DeliveryDate] [datetime2](7) NOT NULL,
-	[OrderStatus] [int] NOT NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_Order] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[OrderItem]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[OrderItem](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[OrderId] [int] NOT NULL,
-	[BookId] [int] NOT NULL,
-	[Quantity] [int] NOT NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_OrderItem] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[Person]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Person](
-	[BusinessEntityID] [int] NOT NULL,
-	[PersonType] [nchar](2) NOT NULL,
-	[NameStyle] [dbo].[NameStyle] NOT NULL,
-	[Title] [nvarchar](8) NULL,
-	[FirstName] [dbo].[Name] NOT NULL,
-	[MiddleName] [dbo].[Name] NULL,
-	[LastName] [dbo].[Name] NOT NULL,
-	[Suffix] [nvarchar](10) NULL,
-	[EmailPromotion] [int] NOT NULL,
-	[AdditionalContactInfo] [xml] NULL,
-	[Demographics] [xml] NULL,
-	[rowguid] [uniqueidentifier] ROWGUIDCOL  NOT NULL,
-	[ModifiedDate] [datetime] NOT NULL
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[Product]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[Product](
-	[ProductID] [int] IDENTITY(1,1) NOT NULL,
-	[Name] [dbo].[Name] NOT NULL,
-	[ProductNumber] [nvarchar](25) NOT NULL,
-	[MakeFlag] [dbo].[Flag] NOT NULL,
-	[FinishedGoodsFlag] [dbo].[Flag] NOT NULL,
-	[Color] [nvarchar](15) NULL,
-	[SafetyStockLevel] [smallint] NOT NULL,
-	[ReorderPoint] [smallint] NOT NULL,
-	[StandardCost] [money] NOT NULL,
-	[ListPrice] [money] NOT NULL,
-	[Size] [nvarchar](5) NULL,
-	[SizeUnitMeasureCode] [nchar](3) NULL,
-	[WeightUnitMeasureCode] [nchar](3) NULL,
-	[Weight] [decimal](8, 2) NULL,
-	[DaysToManufacture] [int] NOT NULL,
-	[ProductLine] [nchar](2) NULL,
-	[Class] [nchar](2) NULL,
-	[Style] [nchar](2) NULL,
-	[ProductSubcategoryID] [int] NULL,
-	[ProductModelID] [int] NULL,
-	[SellStartDate] [datetime] NOT NULL,
-	[SellEndDate] [datetime] NULL,
-	[DiscontinuedDate] [datetime] NULL,
-	[rowguid] [uniqueidentifier] ROWGUIDCOL  NOT NULL,
-	[ModifiedDate] [datetime] NOT NULL,
- CONSTRAINT [PK_Product_ProductID] PRIMARY KEY CLUSTERED 
-(
-	[ProductID] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[ProductSaleRegions]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[ProductSaleRegions](
-	[RegionID] [int] NOT NULL,
-	[RegionName] [varchar](50) NOT NULL
-) ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[ReferenceData]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[ReferenceData](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[DataType] [int] NOT NULL,
-	[Text] [nvarchar](max) NOT NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_ReferenceData] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[ShoppingCart]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[ShoppingCart](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[CorrelationId] [nvarchar](max) NOT NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_ShoppingCart] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
-/****** Object:  Table [dbo].[ShoppingCartItem]    Script Date: 8/25/2025 8:23:45 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE TABLE [dbo].[ShoppingCartItem](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[ShoppingCartId] [int] NOT NULL,
-	[BookId] [int] NOT NULL,
-	[Quantity] [int] NOT NULL,
-	[WantToBuy] [bit] NOT NULL,
-	[CreatedBy] [nvarchar](max) NOT NULL,
-	[CreatedOn] [datetime2](7) NOT NULL,
-	[UpdatedOn] [datetime2](7) NOT NULL,
- CONSTRAINT [PK_ShoppingCartItem] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
-) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
-GO
+CREATE TABLE "BillOfMaterials"(
+	"BillOfMaterialsID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"ProductAssemblyID" int NULL,
+	"ComponentID" int NOT NULL,
+	"StartDate" timestamp NOT NULL,
+	"EndDate" timestamp NULL,
+	"UnitMeasureCode" char(3) NOT NULL,
+	"BOMLevel" smallint NOT NULL,
+	"PerAssemblyQty" decimal(8, 2) NOT NULL,
+	"ModifiedDate" timestamp NOT NULL,
+ CONSTRAINT "PK_BillOfMaterials_BillOfMaterialsID" PRIMARY KEY ("BillOfMaterialsID")
+);
+/****** Object:  Table [dbo].[Book] ******/
+
+CREATE TABLE "Book"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"Name" text NOT NULL,
+	"Author" text NOT NULL,
+	"Year" int NULL,
+	"ISBN" text NOT NULL,
+	"PublisherId" int NOT NULL,
+	"BookTypeId" int NOT NULL,
+	"GenreId" int NOT NULL,
+	"ConditionId" int NOT NULL,
+	"CoverImageUrl" text NULL,
+	"Summary" text NULL,
+	"Price" decimal(18, 2) NOT NULL,
+	"Quantity" int NOT NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_Book" PRIMARY KEY ("Id")
+);
+/****** Object:  Table [dbo].[Customer] ******/
+
+CREATE TABLE "Customer"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"Sub" varchar(450) NOT NULL,
+	"Username" text NULL,
+	"FirstName" text NULL,
+	"LastName" text NULL,
+	"Email" text NULL,
+	"DateOfBirth" timestamp NULL,
+	"Phone" text NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_Customer" PRIMARY KEY ("Id")
+);
+/****** Object:  Table [dbo].[DatabaseLog] ******/
+
+CREATE TABLE "DatabaseLog"(
+	"DatabaseLogID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"PostTime" timestamp NOT NULL,
+	"DatabaseUser" varchar(128) NOT NULL,
+	"Event" varchar(128) NOT NULL,
+	"Schema" varchar(128) NULL,
+	"Object" varchar(128) NULL,
+	"TSQL" text NOT NULL,
+	"XmlEvent" text NOT NULL,
+ CONSTRAINT "PK_DatabaseLog_DatabaseLogID" PRIMARY KEY ("DatabaseLogID")
+);
+/****** Object:  Table [dbo].[ErrorLog] ******/
+
+CREATE TABLE "ErrorLog"(
+	"ErrorLogID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"ErrorTime" timestamp NOT NULL,
+	"UserName" varchar(128) NOT NULL,
+	"ErrorNumber" int NOT NULL,
+	"ErrorSeverity" int NULL,
+	"ErrorState" int NULL,
+	"ErrorProcedure" varchar(126) NULL,
+	"ErrorLine" int NULL,
+	"ErrorMessage" varchar(4000) NOT NULL,
+ CONSTRAINT "PK_ErrorLog_ErrorLogID" PRIMARY KEY ("ErrorLogID")
+);
+/****** Object:  Table [dbo].[Offer] ******/
+
+CREATE TABLE "Offer"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"Author" text NOT NULL,
+	"ISBN" text NOT NULL,
+	"BookName" text NOT NULL,
+	"FrontUrl" text NULL,
+	"GenreId" int NOT NULL,
+	"ConditionId" int NOT NULL,
+	"PublisherId" int NOT NULL,
+	"BookTypeId" int NOT NULL,
+	"Summary" text NULL,
+	"OfferStatus" int NOT NULL,
+	"Comment" text NULL,
+	"CustomerId" int NOT NULL,
+	"BookPrice" decimal(18, 2) NOT NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_Offer" PRIMARY KEY ("Id")
+);
+/****** Object:  Table [dbo].[Order] ******/
+
+CREATE TABLE "Order"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"CustomerId" int NOT NULL,
+	"AddressId" int NOT NULL,
+	"DeliveryDate" timestamp NOT NULL,
+	"OrderStatus" int NOT NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_Order" PRIMARY KEY ("Id")
+);
+/****** Object:  Table [dbo].[OrderItem] ******/
+
+CREATE TABLE "OrderItem"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"OrderId" int NOT NULL,
+	"BookId" int NOT NULL,
+	"Quantity" int NOT NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_OrderItem" PRIMARY KEY ("Id")
+);
+/****** Object:  Table [dbo].[Person] ******/
+
+CREATE TABLE "Person"(
+	"BusinessEntityID" int NOT NULL,
+	"PersonType" char(2) NOT NULL,
+	"NameStyle" boolean NOT NULL,
+	"Title" varchar(8) NULL,
+	"FirstName" varchar(100) NOT NULL,
+	"MiddleName" varchar(100) NULL,
+	"LastName" varchar(100) NOT NULL,
+	"Suffix" varchar(10) NULL,
+	"EmailPromotion" int NOT NULL,
+	"AdditionalContactInfo" text NULL,
+	"Demographics" text NULL,
+	"rowguid" uuid NOT NULL DEFAULT gen_random_uuid(),
+	"ModifiedDate" timestamp NOT NULL
+);
+/****** Object:  Table [dbo].[Product] ******/
+
+CREATE TABLE "Product"(
+	"ProductID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"Name" varchar(100) NOT NULL,
+	"ProductNumber" varchar(25) NOT NULL,
+	"MakeFlag" boolean NOT NULL,
+	"FinishedGoodsFlag" boolean NOT NULL,
+	"Color" varchar(15) NULL,
+	"SafetyStockLevel" smallint NOT NULL,
+	"ReorderPoint" smallint NOT NULL,
+	"StandardCost" numeric(19,4) NOT NULL,
+	"ListPrice" numeric(19,4) NOT NULL,
+	"Size" varchar(5) NULL,
+	"SizeUnitMeasureCode" char(3) NULL,
+	"WeightUnitMeasureCode" char(3) NULL,
+	"Weight" decimal(8, 2) NULL,
+	"DaysToManufacture" int NOT NULL,
+	"ProductLine" char(2) NULL,
+	"Class" char(2) NULL,
+	"Style" char(2) NULL,
+	"ProductSubcategoryID" int NULL,
+	"ProductModelID" int NULL,
+	"SellStartDate" timestamp NOT NULL,
+	"SellEndDate" timestamp NULL,
+	"DiscontinuedDate" timestamp NULL,
+	"rowguid" uuid NOT NULL DEFAULT gen_random_uuid(),
+	"ModifiedDate" timestamp NOT NULL,
+ CONSTRAINT "PK_Product_ProductID" PRIMARY KEY ("ProductID")
+);
+/****** Object:  Table [dbo].[ProductSaleRegions] ******/
+
+CREATE TABLE "ProductSaleRegions"(
+	"RegionID" int NOT NULL,
+	"RegionName" varchar(50) NOT NULL
+);
+/****** Object:  Table [dbo].[ReferenceData] ******/
+
+CREATE TABLE "ReferenceData"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"DataType" int NOT NULL,
+	"Text" text NOT NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_ReferenceData" PRIMARY KEY ("Id")
+);
+/****** Object:  Table [dbo].[ShoppingCart] ******/
+
+CREATE TABLE "ShoppingCart"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"CorrelationId" text NOT NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_ShoppingCart" PRIMARY KEY ("Id")
+);
+/****** Object:  Table [dbo].[ShoppingCartItem] ******/
+
+CREATE TABLE "ShoppingCartItem"(
+	"Id" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"ShoppingCartId" int NOT NULL,
+	"BookId" int NOT NULL,
+	"Quantity" int NOT NULL,
+	"WantToBuy" boolean NOT NULL,
+	"CreatedBy" text NOT NULL,
+	"CreatedOn" timestamp NOT NULL,
+	"UpdatedOn" timestamp NOT NULL,
+ CONSTRAINT "PK_ShoppingCartItem" PRIMARY KEY ("Id")
+);
 SET IDENTITY_INSERT [dbo].[Author] ON 
 
 INSERT [dbo].[Author] ([BusinessEntityID], [NationalIDNumber], [LoginID], [OrganizationNode], [JobTitle], [BirthDate], [MaritalStatus], [Gender], [HireDate], [VacationHours], [CurrentFlag], [ModifiedDate]) VALUES (1, N'295847284', N'adventure-works\ken0', NULL, N'Chief Executive Officer', CAST(N'1969-01-29' AS Date), N'S', N'M', CAST(N'2009-01-14' AS Date), 99, 1, CAST(N'2014-06-30T00:00:00.000' AS DateTime))

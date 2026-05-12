@@ -22,1342 +22,902 @@
   
 -- ------------ Write DROP-ROUTINE-stage scripts -----------
 
-USE [BobsUsedBookStore]
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspUpdateAuthorLogin]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspUpdateAuthorLogin];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspUpdateAuthorPersonalInfo]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspUpdateAuthorPersonalInfo];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspGetBillOfMaterials]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspGetBillOfMaterials];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspGetAuthorManagers]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspGetAuthorManagers];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspGetManagerAuthors]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspGetManagerAuthors];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspGetWhereUsedProductID]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspGetWhereUsedProductID];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspLogError]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspLogError];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspPrintError]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspPrintError];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspSearchCandidateResumes]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspSearchCandidateResumes];
-GO
+-- \c bobsusedbooks
 
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspDeleteAuthor]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspDeleteAuthor];
-GO
-
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[uspGetProductData]') AND 
-type = N'P')
-DROP PROCEDURE [dbo].[uspGetProductData];
-GO
-
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetAccountingEndDate]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetAccountingEndDate];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetAccountingStartDate]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetAccountingStartDate];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetDocumentStatusText]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetDocumentStatusText];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetProductDealerPrice]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetProductDealerPrice];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetProductListPrice]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetProductListPrice];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetProductStandardCost]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetProductStandardCost];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetPurchaseOrderStatusText]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetPurchaseOrderStatusText];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetSalesOrderStatusText]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetSalesOrderStatusText];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetStock]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnGetStock];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnLeadingZeros]') AND 
-type = N'FN')
-DROP FUNCTION [dbo].[ufnLeadingZeros];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ufnGetContactInformation]') AND 
-type = N'TF')
-DROP FUNCTION [dbo].[ufnGetContactInformation];
-GO
-
-IF EXISTS (SELECT * FROM sys.triggers WHERE name = 'ddlDatabaseTriggerLog' AND parent_class_desc = 'DATABASE')
-BEGIN
-    DROP TRIGGER [ddlDatabaseTriggerLog] ON DATABASE;
-END
-GO
+DROP FUNCTION IF EXISTS uspupdateauthorlogin(int, varchar, varchar, varchar, date, boolean);
+DROP FUNCTION IF EXISTS uspupdateauthorpersonalinfo(int, varchar, date, char, char);
+DROP FUNCTION IF EXISTS uspgetbillofmaterials(int, timestamp);
+DROP FUNCTION IF EXISTS uspgetauthormanagers(int);
+DROP FUNCTION IF EXISTS uspgetmanagerauthors(int);
+DROP FUNCTION IF EXISTS uspgetwhereuseproductid(int, timestamp);
+DROP FUNCTION IF EXISTS usplogError(OUT int);
+DROP FUNCTION IF EXISTS uspprinterror();
+DROP FUNCTION IF EXISTS uspdeleteauthor(int);
+DROP FUNCTION IF EXISTS uspgetproductdata();
+DROP FUNCTION IF EXISTS ufngetaccountingenddate();
+DROP FUNCTION IF EXISTS ufngetaccountingstartdate();
+DROP FUNCTION IF EXISTS ufngetdocumentstatustext(smallint);
+DROP FUNCTION IF EXISTS ufngetpurchaseorderstatustext(smallint);
+DROP FUNCTION IF EXISTS ufngetsalesorderstatustext(smallint);
+DROP FUNCTION IF EXISTS ufnleadingzeros(int);
+DROP EVENT TRIGGER IF EXISTS ddldatabasetriggerlog;
 
 -- Drop CONSTRAINT if exists      
 
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[dbo].[FK_Book_ReferenceData_BookTypeId]'))
-BEGIN
-     ALTER TABLE [dbo].[Book] DROP CONSTRAINT [FK_Book_ReferenceData_BookTypeId]
-END
-GO
-
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[dbo].[FK_Book_ReferenceData_ConditionId]'))
-BEGIN
-    ALTER TABLE [dbo].[Book] DROP CONSTRAINT [FK_Book_ReferenceData_ConditionId]
-END
-GO
-
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[dbo].[FK_Book_ReferenceData_GenreId]'))
-BEGIN
-    ALTER TABLE [dbo].[Book] DROP CONSTRAINT [FK_Book_ReferenceData_GenreId]
-END
-GO
-
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE object_id = OBJECT_ID(N'[dbo].[FK_Book_ReferenceData_PublisherId]'))
-BEGIN
-    ALTER TABLE [dbo].[Book] DROP CONSTRAINT [FK_Book_ReferenceData_PublisherId]
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.check_constraints WHERE name = 'CK_Product_DaysToManufacture' AND parent_object_id = OBJECT_ID('dbo.Product'))
-BEGIN
-    ALTER TABLE [dbo].[Product] DROP CONSTRAINT [CK_Product_DaysToManufacture];
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.check_constraints WHERE name = 'CK_Product_ListPrice' AND parent_object_id = OBJECT_ID('dbo.Product'))
-BEGIN
-    ALTER TABLE [dbo].[Product] DROP CONSTRAINT [CK_Product_ListPrice];
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.check_constraints WHERE name = 'CK_Product_ReorderPoint' AND parent_object_id = OBJECT_ID('dbo.Product'))
-BEGIN
-    ALTER TABLE [dbo].[Product] DROP CONSTRAINT [CK_Product_ReorderPoint];
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.check_constraints WHERE name = 'CK_Product_SafetyStockLevel' AND parent_object_id = OBJECT_ID('dbo.Product'))
-BEGIN
-    ALTER TABLE [dbo].[Product] DROP CONSTRAINT [CK_Product_SafetyStockLevel];
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.check_constraints WHERE name = 'CK_Product_SellEndDate' AND parent_object_id = OBJECT_ID('dbo.Product'))
-BEGIN
-    ALTER TABLE [dbo].[Product] DROP CONSTRAINT [CK_Product_SellEndDate];
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.check_constraints WHERE name = 'CK_Product_StandardCost' AND parent_object_id = OBJECT_ID('dbo.Product'))
-BEGIN
-    ALTER TABLE [dbo].[Product] DROP CONSTRAINT [CK_Product_StandardCost];
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.check_constraints WHERE name = 'CK_Product_Weight' AND parent_object_id = OBJECT_ID('dbo.Product'))
-BEGIN
-    ALTER TABLE [dbo].[Product] DROP CONSTRAINT [CK_Product_Weight];
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.indexes WHERE name = 'PK_Product_ProductID' AND object_id = OBJECT_ID('dbo.Product'))
-BEGIN
-    ALTER TABLE [dbo].[Product] DROP CONSTRAINT [PK_Product_ProductID];
-END
-GO
-
-IF EXISTS (SELECT * FROM sys.indexes WHERE name = 'PK_BillOfMaterials_BillOfMaterialsID' AND object_id = OBJECT_ID('dbo.BillOfMaterials'))
-BEGIN
-    ALTER TABLE [dbo].[BillOfMaterials] DROP CONSTRAINT [PK_BillOfMaterials_BillOfMaterialsID];
-END
-GO
+ALTER TABLE IF EXISTS "Book" DROP CONSTRAINT IF EXISTS "FK_Book_ReferenceData_BookTypeId";
+ALTER TABLE IF EXISTS "Book" DROP CONSTRAINT IF EXISTS "FK_Book_ReferenceData_ConditionId";
+ALTER TABLE IF EXISTS "Book" DROP CONSTRAINT IF EXISTS "FK_Book_ReferenceData_GenreId";
+ALTER TABLE IF EXISTS "Book" DROP CONSTRAINT IF EXISTS "FK_Book_ReferenceData_PublisherId";
+ALTER TABLE IF EXISTS "Product" DROP CONSTRAINT IF EXISTS "CK_Product_DaysToManufacture";
+ALTER TABLE IF EXISTS "Product" DROP CONSTRAINT IF EXISTS "CK_Product_ListPrice";
+ALTER TABLE IF EXISTS "Product" DROP CONSTRAINT IF EXISTS "CK_Product_ReorderPoint";
+ALTER TABLE IF EXISTS "Product" DROP CONSTRAINT IF EXISTS "CK_Product_SafetyStockLevel";
+ALTER TABLE IF EXISTS "Product" DROP CONSTRAINT IF EXISTS "CK_Product_SellEndDate";
+ALTER TABLE IF EXISTS "Product" DROP CONSTRAINT IF EXISTS "CK_Product_StandardCost";
+ALTER TABLE IF EXISTS "Product" DROP CONSTRAINT IF EXISTS "CK_Product_Weight";
+ALTER TABLE IF EXISTS "Product" DROP CONSTRAINT IF EXISTS "PK_Product_ProductID";
+ALTER TABLE IF EXISTS "BillOfMaterials" DROP CONSTRAINT IF EXISTS "PK_BillOfMaterials_BillOfMaterialsID";
 
 -- ------------ Write DROP-TABLE-stage scripts -----------
 
-USE [BobsUsedBookStore]
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[Author]') AND 
-type = N'U')
-DROP TABLE [dbo].[Author];
-GO
-
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[Person]') AND 
-type = N'U')
-DROP TABLE [dbo].[Person];
-GO
-
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[BillOfMaterials]') AND 
-type = N'U')
-DROP TABLE [dbo].[BillOfMaterials];
-GO
-
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[Product]') AND 
-type = N'U')
-DROP TABLE [dbo].[Product];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[DatabaseLog]') AND 
-type = N'U')
-DROP TABLE [dbo].[DatabaseLog];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.objects WHERE object_id = OBJECT_ID (N'[dbo].[ErrorLog]') AND 
-type = N'U')
-DROP TABLE [dbo].[ErrorLog];
-GO
-        
--- ------------ Write DROP-TYPE-stage scripts -----------
-
-USE [BobsUsedBookStore]
-GO
-
-IF  EXISTS (
-SELECT * FROM sys.types WHERE user_type_id = TYPE_ID(N'[dbo].[AccountNumber]') AND  is_user_defined = 1)
-DROP TYPE [dbo].[AccountNumber];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.types WHERE user_type_id = TYPE_ID(N'[dbo].[Flag]') AND  is_user_defined = 1)
-DROP TYPE [dbo].[Flag];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.types WHERE user_type_id = TYPE_ID(N'[dbo].[Name]') AND  is_user_defined = 1)
-DROP TYPE [dbo].[Name];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.types WHERE user_type_id = TYPE_ID(N'[dbo].[NameStyle]') AND  is_user_defined = 1)
-DROP TYPE [dbo].[NameStyle];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.types WHERE user_type_id = TYPE_ID(N'[dbo].[OrderNumber]') AND  is_user_defined = 1)
-DROP TYPE [dbo].[OrderNumber];
-GO
-            
-IF  EXISTS (
-SELECT * FROM sys.types WHERE user_type_id = TYPE_ID(N'[dbo].[Phone]') AND  is_user_defined = 1)
-DROP TYPE [dbo].[Phone];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Members]') AND type = N'U'
-)
-DROP TABLE [dbo].[Members];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Shopping]') AND type = N'U'
-)
-DROP TABLE [dbo].[Shopping];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Coupons]') AND type = N'U'
-)
-DROP TABLE [dbo].[Coupons];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[ProductSaleRegions]') AND type = N'U'
-)
-DROP TABLE [dbo].[ProductSaleRegions];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[ProductSales]') AND type = N'U'
-)
-DROP TABLE [dbo].[ProductSales];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[VwTopMembers]') AND type = N'V'
-)
-DROP VIEW [dbo].[VwTopMembers];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[VwOpenCoupons]') AND type = N'V'
-)
-DROP VIEW [dbo].[VwOpenCoupons];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[VwCustomerShopping]') AND type = N'V'
-)
-DROP VIEW [dbo].[VwCustomerShopping];
-GO
-
-IF EXISTS (
-    SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[VwRegionalSales]') AND type = N'V'
-)
-DROP VIEW [dbo].[VwRegionalSales];
-GO
-
--- Drop stored procedure if it exists
-IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[uspDeleteOldCoupons]') AND type = N'P')
-DROP PROCEDURE [dbo].[uspDeleteOldCoupons];
-GO
-
-IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[uspProcessRefunds]') AND type = N'P')
-DROP PROCEDURE [dbo].[uspProcessRefunds];
-GO
-
-IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[uspShoppingLevelAmount]') AND type = N'P')
-DROP PROCEDURE [dbo].[uspShoppingLevelAmount];
-GO
-
-IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[uspGetTopRegion]') AND type = N'P')
-DROP PROCEDURE [dbo].[uspGetTopRegion];
-GO
-
--- Drop function if it exists
-IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[ufnCalculateCustomerLifetimeValue]') AND type = N'FN')
-DROP FUNCTION [dbo].[ufnCalculateCustomerLifetimeValue];
-GO
+DROP TABLE IF EXISTS "Author";
+DROP TABLE IF EXISTS "Person";
+DROP TABLE IF EXISTS "BillOfMaterials";
+DROP TABLE IF EXISTS "Product";
+DROP TABLE IF EXISTS "DatabaseLog";
+DROP TABLE IF EXISTS "ErrorLog";
+DROP TABLE IF EXISTS "Members";
+DROP TABLE IF EXISTS "Shopping";
+DROP TABLE IF EXISTS "Coupons";
+DROP TABLE IF EXISTS "ProductSaleRegions";
+DROP TABLE IF EXISTS "ProductSales";
+DROP VIEW IF EXISTS "VwTopMembers";
+DROP VIEW IF EXISTS "VwOpenCoupons";
+DROP VIEW IF EXISTS "VwCustomerShopping";
+DROP VIEW IF EXISTS "VwRegionalSales";
+DROP FUNCTION IF EXISTS uspdeleteoldcoupons(int);
+DROP FUNCTION IF EXISTS uspprocessrefunds();
+DROP FUNCTION IF EXISTS uspshoppinglevelamount(int, numeric);
+DROP FUNCTION IF EXISTS uspgettopregion(int);
+DROP FUNCTION IF EXISTS ufncalculatecustomerlifetimevalue(int);
               
--- ------------ Write CREATE-TYPE-stage scripts -----------
-
-USE [BobsUsedBookStore]
-GO
-
-CREATE TYPE [dbo].[AccountNumber]
-FROM nvarchar(30) NULL;
-GO
-            
-CREATE TYPE [dbo].[Flag]
-FROM bit NOT NULL;
-GO
-            
-CREATE TYPE [dbo].[Name]
-FROM nvarchar(100) NULL;
-GO
-            
-CREATE TYPE [dbo].[NameStyle]
-FROM bit NOT NULL;
-GO
-            
-CREATE TYPE [dbo].[OrderNumber]
-FROM nvarchar(50) NULL;
-GO
-            
-CREATE TYPE [dbo].[Phone]
-FROM nvarchar(50) NULL;
-GO      
-            
 -- ------------ Write CREATE-TABLE-stage scripts -----------
 
-USE [BobsUsedBookStore]
-GO
+CREATE TABLE "Author"(
+"BusinessEntityID" INT GENERATED ALWAYS AS IDENTITY NOT NULL,
+"NationalIDNumber" varchar(15) NOT NULL,
+"LoginID" varchar(256) NOT NULL,
+"OrganizationNode" varchar(50) NULL,
+"JobTitle" varchar(50) NOT NULL,
+"BirthDate" date NOT NULL,
+"MaritalStatus" char(1) NOT NULL,
+"Gender" char(1) NOT NULL,
+"HireDate" date NOT NULL,
+"VacationHours" smallint NOT NULL DEFAULT 0,
+"CurrentFlag" boolean NOT NULL DEFAULT true,
+"ModifiedDate" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE "Person"(
+"BusinessEntityID" int NOT NULL,
+"PersonType" char(2) NOT NULL,
+"NameStyle" boolean NOT NULL DEFAULT false,
+"Title" varchar(8) NULL,
+"FirstName" varchar(100) NOT NULL,
+"MiddleName" varchar(100) NULL,
+"LastName" varchar(100) NOT NULL,
+"Suffix" varchar(10) NULL,
+"EmailPromotion" int NOT NULL DEFAULT 0,
+"AdditionalContactInfo" text NULL,
+"Demographics" text NULL,
+"rowguid" uuid NOT NULL DEFAULT gen_random_uuid(),
+"ModifiedDate" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE "BillOfMaterials"(
+"BillOfMaterialsID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+"ProductAssemblyID" int NULL,
+"ComponentID" int NOT NULL,
+"StartDate" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+"EndDate" timestamp NULL,
+"UnitMeasureCode" char(3) NOT NULL,
+"BOMLevel" smallint NOT NULL,
+"PerAssemblyQty" decimal(8,2) NOT NULL DEFAULT 1.00,
+"ModifiedDate" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
             
-CREATE TABLE [dbo].[Author](
-[BusinessEntityID] INT IDENTITY(1, 1) NOT NULL,
-[NationalIDNumber] nvarchar(15) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[LoginID] nvarchar(256) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[OrganizationNode] nvarchar(50) NULL,
-[JobTitle] nvarchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[BirthDate] date NOT NULL,
-[MaritalStatus] nchar(1) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[Gender] nchar(1) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[HireDate] date NOT NULL,
-[VacationHours] smallint NOT NULL DEFAULT ((0)),
-[CurrentFlag] Flag NOT NULL DEFAULT ((1)),
-[ModifiedDate] datetime NOT NULL DEFAULT (getdate())
-)
-ON [PRIMARY];
-GO
+CREATE TABLE "Product"(
+"ProductID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+"Name" varchar(100) NOT NULL,
+"ProductNumber" varchar(25) NOT NULL,
+"MakeFlag" boolean NOT NULL DEFAULT true,
+"FinishedGoodsFlag" boolean NOT NULL DEFAULT true,
+"Color" varchar(15) NULL,
+"SafetyStockLevel" smallint NOT NULL,
+"ReorderPoint" smallint NOT NULL,
+"StandardCost" numeric(19,4) NOT NULL,
+"ListPrice" numeric(19,4) NOT NULL,
+"Size" varchar(5) NULL,
+"SizeUnitMeasureCode" char(3) NULL,
+"WeightUnitMeasureCode" char(3) NULL,
+"Weight" decimal(8,2) NULL,
+"DaysToManufacture" int NOT NULL,
+"ProductLine" char(2) NULL,
+"Class" char(2) NULL,
+"Style" char(2) NULL,
+"ProductSubcategoryID" int NULL,
+"ProductModelID" int NULL,
+"SellStartDate" timestamp NOT NULL,
+"SellEndDate" timestamp NULL,
+"DiscontinuedDate" timestamp NULL,
+"rowguid" uuid NOT NULL DEFAULT gen_random_uuid(),
+"ModifiedDate" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
-CREATE TABLE [dbo].[Person](
-[BusinessEntityID] int NOT NULL,
-[PersonType] nchar(2) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[NameStyle] NameStyle NOT NULL DEFAULT ((0)),
-[Title] nvarchar(8) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[FirstName] Name NOT NULL,
-[MiddleName] Name NULL,
-[LastName] Name NOT NULL,
-[Suffix] nvarchar(10) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[EmailPromotion] int NOT NULL DEFAULT ((0)),
-[AdditionalContactInfo] xml NULL,
-[Demographics] xml NULL,
-[rowguid] uniqueidentifier ROWGUIDCOL NOT NULL DEFAULT (newid()),
-[ModifiedDate] datetime NOT NULL DEFAULT (getdate())
-)
-ON [PRIMARY] TEXTIMAGE_ON [PRIMARY];
-GO
+CREATE TABLE "ErrorLog"(
+"ErrorLogID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+"ErrorTime" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+"UserName" varchar(128) NOT NULL,
+"ErrorNumber" int NOT NULL,
+"ErrorSeverity" int NULL,
+"ErrorState" int NULL,
+"ErrorProcedure" varchar(126) NULL,
+"ErrorLine" int NULL,
+"ErrorMessage" varchar(4000) NOT NULL
+);
 
-CREATE TABLE [dbo].[BillOfMaterials](
-[BillOfMaterialsID] int IDENTITY(1, 1) NOT NULL,
-[ProductAssemblyID] int NULL,
-[ComponentID] int NOT NULL,
-[StartDate] datetime NOT NULL DEFAULT (getdate()),
-[EndDate] datetime NULL,
-[UnitMeasureCode] nchar(3) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[BOMLevel] smallint NOT NULL,
-[PerAssemblyQty] decimal(8,2) NOT NULL DEFAULT ((1.00)),
-[ModifiedDate] datetime NOT NULL DEFAULT (getdate())
-)
-ON [PRIMARY];
-GO
-            
-CREATE TABLE [dbo].[Product](
-[ProductID] int IDENTITY(1, 1) NOT NULL,
-[Name] Name NOT NULL,
-[ProductNumber] nvarchar(25) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[MakeFlag] Flag NOT NULL DEFAULT ((1)),
-[FinishedGoodsFlag] Flag NOT NULL DEFAULT ((1)),
-[Color] nvarchar(15) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[SafetyStockLevel] smallint NOT NULL,
-[ReorderPoint] smallint NOT NULL,
-[StandardCost] money NOT NULL,
-[ListPrice] money NOT NULL,
-[Size] nvarchar(5) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[SizeUnitMeasureCode] nchar(3) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[WeightUnitMeasureCode] nchar(3) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[Weight] decimal(8,2) NULL,
-[DaysToManufacture] int NOT NULL,
-[ProductLine] nchar(2) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[Class] nchar(2) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[Style] nchar(2) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[ProductSubcategoryID] int NULL,
-[ProductModelID] int NULL,
-[SellStartDate] datetime NOT NULL,
-[SellEndDate] datetime NULL,
-[DiscontinuedDate] datetime NULL,
-[rowguid] uniqueidentifier ROWGUIDCOL NOT NULL DEFAULT (newid()),
-[ModifiedDate] datetime NOT NULL DEFAULT (getdate())
-)
-ON [PRIMARY];
-GO
-
-CREATE TABLE [dbo].[ErrorLog](
-[ErrorLogID] int IDENTITY(1, 1) NOT NULL,
-[ErrorTime] datetime NOT NULL DEFAULT (getdate()),
-[UserName] nvarchar(128) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[ErrorNumber] int NOT NULL,
-[ErrorSeverity] int NULL,
-[ErrorState] int NULL,
-[ErrorProcedure] nvarchar(126) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[ErrorLine] int NULL,
-[ErrorMessage] nvarchar(4000) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL
-)
-ON [PRIMARY];
-GO
-
-CREATE TABLE [dbo].[DatabaseLog](
-[DatabaseLogID] int IDENTITY(1, 1) NOT NULL,
-[PostTime] datetime NOT NULL,
-[DatabaseUser] nvarchar(128) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[Event] nvarchar(128) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[Schema] nvarchar(128) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[Object] nvarchar(128) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-[TSQL] nvarchar(max) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-[XmlEvent] xml NOT NULL
-)
-ON [PRIMARY];
-GO
+CREATE TABLE "DatabaseLog"(
+"DatabaseLogID" int GENERATED ALWAYS AS IDENTITY NOT NULL,
+"PostTime" timestamp NOT NULL,
+"DatabaseUser" varchar(128) NOT NULL,
+"Event" varchar(128) NOT NULL,
+"Schema" varchar(128) NULL,
+"Object" varchar(128) NULL,
+"TSQL" text NOT NULL,
+"XmlEvent" text NOT NULL
+);
 
 -- ------------ Write CREATE-CONSTRAINT-stage scripts -----------
 
-USE [BobsUsedBookStore]
-GO
-            
-ALTER TABLE [dbo].[Author]
-ADD CONSTRAINT [CK_Author_BirthDate] CHECK (([BirthDate]>='1930-01-01' AND [BirthDate]<=dateadd(year,(-18),getdate())));
-GO
-            
-ALTER TABLE [dbo].[Author]
-ADD CONSTRAINT [CK_Author_HireDate] CHECK (([HireDate]>='1996-07-01' AND [HireDate]<=dateadd(day,(1),getdate())));
-GO
-            
-ALTER TABLE [dbo].[Author]
-ADD CONSTRAINT [CK_Author_VacationHours] CHECK (([VacationHours]>=(-40) AND [VacationHours]<=(240)));
-GO
-            
-ALTER TABLE [dbo].[Author]
-ADD CONSTRAINT [PK_Author_BusinessEntityID] PRIMARY KEY CLUSTERED ([BusinessEntityID]);
-GO
-            
-ALTER TABLE [dbo].[BillOfMaterials]
-ADD CONSTRAINT [CK_BillOfMaterials_EndDate] CHECK (([EndDate]>[StartDate] OR [EndDate] IS NULL));
-GO
-            
-ALTER TABLE [dbo].[BillOfMaterials]
-ADD CONSTRAINT [CK_BillOfMaterials_PerAssemblyQty] CHECK (([PerAssemblyQty]>=(1.00)));
-GO
-            
-ALTER TABLE [dbo].[BillOfMaterials]
-ADD CONSTRAINT [CK_BillOfMaterials_ProductAssemblyID] CHECK (([ProductAssemblyID]<>[ComponentID]));
-GO
-            
-ALTER TABLE [dbo].[BillOfMaterials]
-ADD CONSTRAINT [PK_BillOfMaterials_BillOfMaterialsID] PRIMARY KEY ([BillOfMaterialsID]);
-GO
-            
-ALTER TABLE [dbo].[Product]
-ADD CONSTRAINT [CK_Product_DaysToManufacture] CHECK (([DaysToManufacture]>=(0)));
-GO
-            
-ALTER TABLE [dbo].[Product]
-ADD CONSTRAINT [CK_Product_ListPrice] CHECK (([ListPrice]>=(0.00)));
-GO
-            
-ALTER TABLE [dbo].[Product]
-ADD CONSTRAINT [CK_Product_ReorderPoint] CHECK (([ReorderPoint]>(0)));
-GO
-            
-ALTER TABLE [dbo].[Product]
-ADD CONSTRAINT [CK_Product_SafetyStockLevel] CHECK (([SafetyStockLevel]>(0)));
-GO
-            
-ALTER TABLE [dbo].[Product]
-ADD CONSTRAINT [CK_Product_SellEndDate] CHECK (([SellEndDate]>=[SellStartDate] OR [SellEndDate] IS NULL));
-GO
-            
-ALTER TABLE [dbo].[Product]
-ADD CONSTRAINT [CK_Product_StandardCost] CHECK (([StandardCost]>=(0.00)));
-GO
-            
-ALTER TABLE [dbo].[Product]
-ADD CONSTRAINT [CK_Product_Weight] CHECK (([Weight]>(0.00)));
-GO
-            
-ALTER TABLE [dbo].[Product]
-ADD CONSTRAINT [PK_Product_ProductID] PRIMARY KEY CLUSTERED ([ProductID]);
-GO
+ALTER TABLE "Author"
+ADD CONSTRAINT "CK_Author_BirthDate" CHECK (("BirthDate">='1930-01-01' AND "BirthDate"<=(CURRENT_DATE - INTERVAL '18 years')));
 
-ALTER TABLE [dbo].[DatabaseLog]
-ADD CONSTRAINT [PK_DatabaseLog_DatabaseLogID] PRIMARY KEY ([DatabaseLogID]);
-GO
-            
-ALTER TABLE [dbo].[ErrorLog]
-ADD CONSTRAINT [PK_ErrorLog_ErrorLogID] PRIMARY KEY CLUSTERED ([ErrorLogID]);
-GO
+ALTER TABLE "Author"
+ADD CONSTRAINT "CK_Author_HireDate" CHECK (("HireDate">='1996-07-01' AND "HireDate"<=(CURRENT_DATE + INTERVAL '1 day')));
+
+ALTER TABLE "Author"
+ADD CONSTRAINT "CK_Author_VacationHours" CHECK (("VacationHours">=-40 AND "VacationHours"<=240));
+
+ALTER TABLE "Author"
+ADD CONSTRAINT "PK_Author_BusinessEntityID" PRIMARY KEY ("BusinessEntityID");
+
+ALTER TABLE "BillOfMaterials"
+ADD CONSTRAINT "CK_BillOfMaterials_EndDate" CHECK (("EndDate">"StartDate" OR "EndDate" IS NULL));
+
+ALTER TABLE "BillOfMaterials"
+ADD CONSTRAINT "CK_BillOfMaterials_PerAssemblyQty" CHECK (("PerAssemblyQty">=1.00));
+
+ALTER TABLE "BillOfMaterials"
+ADD CONSTRAINT "CK_BillOfMaterials_ProductAssemblyID" CHECK (("ProductAssemblyID"<>"ComponentID"));
+
+ALTER TABLE "BillOfMaterials"
+ADD CONSTRAINT "PK_BillOfMaterials_BillOfMaterialsID" PRIMARY KEY ("BillOfMaterialsID");
+
+ALTER TABLE "Product"
+ADD CONSTRAINT "CK_Product_DaysToManufacture" CHECK (("DaysToManufacture">=0));
+
+ALTER TABLE "Product"
+ADD CONSTRAINT "CK_Product_ListPrice" CHECK (("ListPrice">=0.00));
+
+ALTER TABLE "Product"
+ADD CONSTRAINT "CK_Product_ReorderPoint" CHECK (("ReorderPoint">0));
+
+ALTER TABLE "Product"
+ADD CONSTRAINT "CK_Product_SafetyStockLevel" CHECK (("SafetyStockLevel">0));
+
+ALTER TABLE "Product"
+ADD CONSTRAINT "CK_Product_SellEndDate" CHECK (("SellEndDate">="SellStartDate" OR "SellEndDate" IS NULL));
+
+ALTER TABLE "Product"
+ADD CONSTRAINT "CK_Product_StandardCost" CHECK (("StandardCost">=0.00));
+
+ALTER TABLE "Product"
+ADD CONSTRAINT "CK_Product_Weight" CHECK (("Weight">0.00));
+
+ALTER TABLE "Product"
+ADD CONSTRAINT "PK_Product_ProductID" PRIMARY KEY ("ProductID");
+
+ALTER TABLE "DatabaseLog"
+ADD CONSTRAINT "PK_DatabaseLog_DatabaseLogID" PRIMARY KEY ("DatabaseLogID");
+
+ALTER TABLE "ErrorLog"
+ADD CONSTRAINT "PK_ErrorLog_ErrorLogID" PRIMARY KEY ("ErrorLogID");
 
 -- ------------ Write CREATE-INDEX-stage scripts -----------
 
-USE [BobsUsedBookStore]
-GO
-            
-CREATE UNIQUE NONCLUSTERED INDEX [AK_Author_LoginID]
-    ON [dbo].[Author] ([LoginID] ASC);
-GO
-            
-CREATE UNIQUE NONCLUSTERED INDEX [AK_Author_NationalIDNumber]
-    ON [dbo].[Author] ([NationalIDNumber] ASC);
-GO
-
-CREATE UNIQUE NONCLUSTERED INDEX [AK_Person_rowguid]
-    ON [dbo].[Person] ([rowguid] ASC);
-GO
-            
-CREATE NONCLUSTERED INDEX [IX_Person_LastName_FirstName_MiddleName]
-    ON [dbo].[Person] ([LastName] ASC, [FirstName] ASC, [MiddleName] ASC);
-GO
-            
-CREATE NONCLUSTERED INDEX [IX_Author_OrganizationNode]
-    ON [dbo].[Author] ([OrganizationNode] ASC);
-GO
-
-CREATE UNIQUE NONCLUSTERED INDEX [AK_BillOfMaterials_ProductAssemblyID_ComponentID_StartDate]
-    ON [dbo].[BillOfMaterials] ([ProductAssemblyID] ASC, [ComponentID] ASC, [StartDate] ASC);
-GO
-            
-CREATE NONCLUSTERED INDEX [IX_BillOfMaterials_UnitMeasureCode]
-    ON [dbo].[BillOfMaterials] ([UnitMeasureCode] ASC);
-GO
-            
-CREATE UNIQUE NONCLUSTERED INDEX [AK_Product_Name]
-    ON [dbo].[Product] ([Name] ASC);
-GO
-            
-CREATE UNIQUE NONCLUSTERED INDEX [AK_Product_ProductNumber]
-    ON [dbo].[Product] ([ProductNumber] ASC);
-GO
-            
-CREATE UNIQUE NONCLUSTERED INDEX [AK_Product_rowguid]
-    ON [dbo].[Product] ([rowguid] ASC);
-GO  
+CREATE UNIQUE INDEX "AK_Author_LoginID" ON "Author" ("LoginID" ASC);
+CREATE UNIQUE INDEX "AK_Author_NationalIDNumber" ON "Author" ("NationalIDNumber" ASC);
+CREATE UNIQUE INDEX "AK_Person_rowguid" ON "Person" ("rowguid" ASC);
+CREATE INDEX "IX_Person_LastName_FirstName_MiddleName" ON "Person" ("LastName" ASC, "FirstName" ASC, "MiddleName" ASC);
+CREATE INDEX "IX_Author_OrganizationNode" ON "Author" ("OrganizationNode" ASC);
+CREATE UNIQUE INDEX "AK_BillOfMaterials_ProductAssemblyID_ComponentID_StartDate" ON "BillOfMaterials" ("ProductAssemblyID" ASC, "ComponentID" ASC, "StartDate" ASC);
+CREATE INDEX "IX_BillOfMaterials_UnitMeasureCode" ON "BillOfMaterials" ("UnitMeasureCode" ASC);
+CREATE UNIQUE INDEX "AK_Product_Name" ON "Product" ("Name" ASC);
+CREATE UNIQUE INDEX "AK_Product_ProductNumber" ON "Product" ("ProductNumber" ASC);
+CREATE UNIQUE INDEX "AK_Product_rowguid" ON "Product" ("rowguid" ASC);
 
 -- ------------ Write CREATE-DATABASE-TRIGGER-stage scripts -----------
 
-USE [BobsUsedBookStore]
-GO
-
-CREATE TRIGGER [ddlDatabaseTriggerLog] ON DATABASE 
-FOR DDL_DATABASE_LEVEL_EVENTS AS 
+CREATE OR REPLACE FUNCTION ddldatabasetriggerlog_fn()
+RETURNS event_trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_event text;
+    v_schema text;
+    v_object text;
+    v_tsql text;
 BEGIN
-    SET NOCOUNT ON;
+    v_event := tg_tag;
+    v_schema := '';
+    v_object := '';
+    v_tsql := current_query();
 
-    DECLARE @data XML;
-    DECLARE @schema sysname;
-    DECLARE @object sysname;
-    DECLARE @eventType sysname;
-
-    SET @data = EVENTDATA();
-    SET @eventType = @data.value('(/EVENT_INSTANCE/EventType)[1]', 'sysname');
-    SET @schema = @data.value('(/EVENT_INSTANCE/SchemaName)[1]', 'sysname');
-    SET @object = @data.value('(/EVENT_INSTANCE/ObjectName)[1]', 'sysname') 
-
-    IF @object IS NOT NULL
-        PRINT '  ' + @eventType + ' - ' + @schema + '.' + @object;
+    IF v_object IS NOT NULL THEN
+        RAISE NOTICE '  % - %.%', v_event, v_schema, v_object;
     ELSE
-        PRINT '  ' + @eventType + ' - ' + @schema;
+        RAISE NOTICE '  % - %', v_event, v_schema;
+    END IF;
 
-    IF @eventType IS NULL
-        PRINT CONVERT(nvarchar(max), @data);
-
-    INSERT [dbo].[DatabaseLog] 
+    INSERT INTO "DatabaseLog"
         (
-        [PostTime], 
-        [DatabaseUser], 
-        [Event], 
-        [Schema], 
-        [Object], 
-        [TSQL], 
-        [XmlEvent]
-        ) 
-    VALUES 
+        "PostTime",
+        "DatabaseUser",
+        "Event",
+        "Schema",
+        "Object",
+        "TSQL",
+        "XmlEvent"
+        )
+    VALUES
         (
-        GETDATE(), 
-        CONVERT(sysname, CURRENT_USER), 
-        @eventType, 
-        CONVERT(sysname, @schema), 
-        CONVERT(sysname, @object), 
-        @data.value('(/EVENT_INSTANCE/TSQLCommand)[1]', 'nvarchar(max)'), 
-        @data
+        CURRENT_TIMESTAMP,
+        CURRENT_USER,
+        v_event,
+        v_schema,
+        v_object,
+        v_tsql,
+        ''
         );
 END;
-GO
+$$;
+
+CREATE EVENT TRIGGER ddldatabasetriggerlog
+    ON ddl_command_end
+    EXECUTE FUNCTION ddldatabasetriggerlog_fn();
 
 -- ------------ Write CREATE-ROUTINE-stage scripts -----------
 
-USE [BobsUsedBookStore]
-GO
-            
-CREATE PROCEDURE [dbo].[uspGetBillOfMaterials]
-    @StartProductID [int],
-    @CheckDate [datetime]
-AS
-BEGIN
-    SET NOCOUNT ON;
-    WITH [BOM_cte]([ProductAssemblyID], [ComponentID], [ComponentDesc], [PerAssemblyQty], [StandardCost], [ListPrice], [BOMLevel], [RecursionLevel]) 
+CREATE OR REPLACE FUNCTION uspgetbillofmaterials(
+    p_startproductid int,
+    p_checkdate timestamp
+)
+RETURNS TABLE(
+    "ProductAssemblyID" int,
+    "ComponentID" int,
+    "ComponentDesc" varchar(100),
+    "TotalQuantity" decimal(8,2),
+    "StandardCost" numeric(19,4),
+    "ListPrice" numeric(19,4),
+    "BOMLevel" smallint,
+    "RecursionLevel" int
+)
+LANGUAGE sql
+AS $$
+    WITH RECURSIVE bom_cte("ProductAssemblyID", "ComponentID", "ComponentDesc", "PerAssemblyQty", "StandardCost", "ListPrice", "BOMLevel", "RecursionLevel")
     AS (
-        SELECT b.[ProductAssemblyID], b.[ComponentID], p.[Name], b.[PerAssemblyQty], p.[StandardCost], p.[ListPrice], b.[BOMLevel], 0 
-        FROM [dbo].[BillOfMaterials] b
-            INNER JOIN [dbo].[Product] p 
-            ON b.[ComponentID] = p.[ProductID] 
-        WHERE b.[ProductAssemblyID] = @StartProductID 
-            AND @CheckDate >= b.[StartDate] 
-            AND @CheckDate <= ISNULL(b.[EndDate], @CheckDate)
+        SELECT b."ProductAssemblyID", b."ComponentID", p."Name", b."PerAssemblyQty", p."StandardCost", p."ListPrice", b."BOMLevel", 0
+        FROM "BillOfMaterials" b
+            INNER JOIN "Product" p ON b."ComponentID" = p."ProductID"
+        WHERE b."ProductAssemblyID" = p_startproductid
+            AND p_checkdate >= b."StartDate"
+            AND p_checkdate <= COALESCE(b."EndDate", p_checkdate)
         UNION ALL
-        SELECT b.[ProductAssemblyID], b.[ComponentID], p.[Name], b.[PerAssemblyQty], p.[StandardCost], p.[ListPrice], b.[BOMLevel], [RecursionLevel] + 1 
-        FROM [BOM_cte] cte
-            INNER JOIN [dbo].[BillOfMaterials] b 
-            ON b.[ProductAssemblyID] = cte.[ComponentID]
-            INNER JOIN [dbo].[Product] p 
-            ON b.[ComponentID] = p.[ProductID] 
-        WHERE @CheckDate >= b.[StartDate] 
-            AND @CheckDate <= ISNULL(b.[EndDate], @CheckDate)
-        )
-    SELECT b.[ProductAssemblyID], b.[ComponentID], b.[ComponentDesc], SUM(b.[PerAssemblyQty]) AS [TotalQuantity] , b.[StandardCost], b.[ListPrice], b.[BOMLevel], b.[RecursionLevel]
-    FROM [BOM_cte] b
-    GROUP BY b.[ComponentID], b.[ComponentDesc], b.[ProductAssemblyID], b.[BOMLevel], b.[RecursionLevel], b.[StandardCost], b.[ListPrice]
-    ORDER BY b.[BOMLevel], b.[ProductAssemblyID], b.[ComponentID]
-    OPTION (MAXRECURSION 25) 
-END;
-GO
-            
-CREATE PROCEDURE [dbo].[uspGetAuthorManagers]
-    @BusinessEntityID [int]
-AS
-BEGIN
-    SET NOCOUNT ON;
-    WITH [EMP_cte]([BusinessEntityID], [OrganizationNode], [FirstName], [LastName], [JobTitle], [RecursionLevel]) 
-    AS (
-        SELECT e.[BusinessEntityID], e.[OrganizationNode], p.[FirstName], p.[LastName], e.[JobTitle], 0 
-        FROM [dbo].[Author] e 
-            INNER JOIN [dbo].[Person] as p
-            ON p.[BusinessEntityID] = e.[BusinessEntityID]
-        WHERE e.[BusinessEntityID] = @BusinessEntityID
-        UNION ALL
-        SELECT e.[BusinessEntityID], e.[OrganizationNode], p.[FirstName], p.[LastName], e.[JobTitle], [RecursionLevel] + 1 
-        FROM [dbo].[Author] e 
-            INNER JOIN [EMP_cte]
-            ON LEFT(e.[OrganizationNode], LEN(e.[OrganizationNode]) - 1) = [EMP_cte].[OrganizationNode]
-            INNER JOIN [dbo].[Person] p 
-            ON p.[BusinessEntityID] = e.[BusinessEntityID]
+        SELECT b."ProductAssemblyID", b."ComponentID", p."Name", b."PerAssemblyQty", p."StandardCost", p."ListPrice", b."BOMLevel", cte."RecursionLevel" + 1
+        FROM bom_cte cte
+            INNER JOIN "BillOfMaterials" b ON b."ProductAssemblyID" = cte."ComponentID"
+            INNER JOIN "Product" p ON b."ComponentID" = p."ProductID"
+        WHERE p_checkdate >= b."StartDate"
+            AND p_checkdate <= COALESCE(b."EndDate", p_checkdate)
     )
-    SELECT [EMP_cte].[RecursionLevel], [EMP_cte].[BusinessEntityID], [EMP_cte].[FirstName], [EMP_cte].[LastName], 
-        [EMP_cte].[OrganizationNode] AS [OrganizationNode], p.[FirstName] AS 'ManagerFirstName', p.[LastName] AS 'ManagerLastName'  
-    FROM [EMP_cte] 
-        INNER JOIN [dbo].[Author] e 
-        ON LEFT([EMP_cte].[OrganizationNode], LEN([EMP_cte].[OrganizationNode]) - 1) = e.[OrganizationNode]
-        INNER JOIN [dbo].[Person] p 
-        ON p.[BusinessEntityID] = e.[BusinessEntityID]
-    ORDER BY [RecursionLevel], [EMP_cte].[OrganizationNode]
-    OPTION (MAXRECURSION 25) 
-END;
-GO
+    SELECT b."ProductAssemblyID", b."ComponentID", b."ComponentDesc", SUM(b."PerAssemblyQty") AS "TotalQuantity", b."StandardCost", b."ListPrice", b."BOMLevel", b."RecursionLevel"
+    FROM bom_cte b
+    GROUP BY b."ComponentID", b."ComponentDesc", b."ProductAssemblyID", b."BOMLevel", b."RecursionLevel", b."StandardCost", b."ListPrice"
+    ORDER BY b."BOMLevel", b."ProductAssemblyID", b."ComponentID";
+$$;
             
-CREATE PROCEDURE [dbo].[uspGetManagerAuthors]
-    @BusinessEntityID [int]
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    WITH [EMP_cte]([BusinessEntityID], [OrganizationNode], [FirstName], [LastName], [RecursionLevel]) 
+CREATE OR REPLACE FUNCTION uspgetauthormanagers(
+    p_businessentityid int
+)
+RETURNS TABLE(
+    "RecursionLevel" int,
+    "BusinessEntityID" int,
+    "FirstName" varchar(100),
+    "LastName" varchar(100),
+    "OrganizationNode" varchar(50),
+    "ManagerFirstName" varchar(100),
+    "ManagerLastName" varchar(100)
+)
+LANGUAGE sql
+AS $$
+    WITH RECURSIVE emp_cte("BusinessEntityID", "OrganizationNode", "FirstName", "LastName", "JobTitle", "RecursionLevel")
     AS (
-        SELECT e.[BusinessEntityID], e.[OrganizationNode], p.[FirstName], p.[LastName], 0 
-        FROM [dbo].[Author] e 
-            INNER JOIN [dbo].[Person] p 
-            ON p.[BusinessEntityID] = e.[BusinessEntityID]
-        WHERE e.[BusinessEntityID] = @BusinessEntityID
+        SELECT e."BusinessEntityID", e."OrganizationNode", p."FirstName", p."LastName", e."JobTitle", 0
+        FROM "Author" e
+            INNER JOIN "Person" p ON p."BusinessEntityID" = e."BusinessEntityID"
+        WHERE e."BusinessEntityID" = p_businessentityid
         UNION ALL
-        SELECT e.[BusinessEntityID], e.[OrganizationNode], p.[FirstName], p.[LastName], [RecursionLevel] + 1
-        FROM [dbo].[Author] e 
-            INNER JOIN [EMP_cte]
-            ON e.[OrganizationNode] = LEFT([EMP_cte].[OrganizationNode], LEN([EMP_cte].[OrganizationNode]) - 1)
-            INNER JOIN [dbo].[Person] p 
-            ON p.[BusinessEntityID] = e.[BusinessEntityID]
-        )
-    SELECT [EMP_cte].[RecursionLevel], [EMP_cte].[OrganizationNode] as [OrganizationNode], 
-           p.[FirstName] AS 'ManagerFirstName', p.[LastName] AS 'ManagerLastName',
-           [EMP_cte].[BusinessEntityID], [EMP_cte].[FirstName], [EMP_cte].[LastName] 
-    FROM [EMP_cte] 
-        INNER JOIN [dbo].[Author] e 
-        ON e.[OrganizationNode] = LEFT([EMP_cte].[OrganizationNode], LEN([EMP_cte].[OrganizationNode]) - 1)
-        INNER JOIN [dbo].[Person] p 
-        ON p.[BusinessEntityID] = e.[BusinessEntityID]
-    ORDER BY [RecursionLevel], [EMP_cte].[OrganizationNode]
-    OPTION (MAXRECURSION 25) 
-END;
-GO
+        SELECT e."BusinessEntityID", e."OrganizationNode", p."FirstName", p."LastName", e."JobTitle", cte."RecursionLevel" + 1
+        FROM "Author" e
+            INNER JOIN emp_cte cte ON LEFT(e."OrganizationNode", LENGTH(e."OrganizationNode") - 1) = cte."OrganizationNode"
+            INNER JOIN "Person" p ON p."BusinessEntityID" = e."BusinessEntityID"
+    )
+    SELECT cte."RecursionLevel", cte."BusinessEntityID", cte."FirstName", cte."LastName",
+        cte."OrganizationNode", p."FirstName" AS "ManagerFirstName", p."LastName" AS "ManagerLastName"
+    FROM emp_cte cte
+        INNER JOIN "Author" e ON LEFT(cte."OrganizationNode", LENGTH(cte."OrganizationNode") - 1) = e."OrganizationNode"
+        INNER JOIN "Person" p ON p."BusinessEntityID" = e."BusinessEntityID"
+    ORDER BY cte."RecursionLevel", cte."OrganizationNode";
+$$;
             
-CREATE PROCEDURE [dbo].[uspGetWhereUsedProductID]
-    @StartProductID [int],
-    @CheckDate [datetime]
-AS
-BEGIN
-    SET NOCOUNT ON;
-    WITH [BOM_cte]([ProductAssemblyID], [ComponentID], [ComponentDesc], [PerAssemblyQty], [StandardCost], [ListPrice], [BOMLevel], [RecursionLevel]) 
+CREATE OR REPLACE FUNCTION uspgetmanagerauthors(
+    p_businessentityid int
+)
+RETURNS TABLE(
+    "RecursionLevel" int,
+    "OrganizationNode" varchar(50),
+    "ManagerFirstName" varchar(100),
+    "ManagerLastName" varchar(100),
+    "BusinessEntityID" int,
+    "FirstName" varchar(100),
+    "LastName" varchar(100)
+)
+LANGUAGE sql
+AS $$
+    WITH RECURSIVE emp_cte("BusinessEntityID", "OrganizationNode", "FirstName", "LastName", "RecursionLevel")
     AS (
-        SELECT b.[ProductAssemblyID], b.[ComponentID], p.[Name], b.[PerAssemblyQty], p.[StandardCost], p.[ListPrice], b.[BOMLevel], 0 
-        FROM [dbo].[BillOfMaterials] b
-            INNER JOIN [dbo].[Product] p 
-            ON b.[ProductAssemblyID] = p.[ProductID] 
-        WHERE b.[ComponentID] = @StartProductID 
-            AND @CheckDate >= b.[StartDate] 
-            AND @CheckDate <= ISNULL(b.[EndDate], @CheckDate)
+        SELECT e."BusinessEntityID", e."OrganizationNode", p."FirstName", p."LastName", 0
+        FROM "Author" e
+            INNER JOIN "Person" p ON p."BusinessEntityID" = e."BusinessEntityID"
+        WHERE e."BusinessEntityID" = p_businessentityid
         UNION ALL
-        SELECT b.[ProductAssemblyID], b.[ComponentID], p.[Name], b.[PerAssemblyQty], p.[StandardCost], p.[ListPrice], b.[BOMLevel], [RecursionLevel] + 1 
-        FROM [BOM_cte] cte
-            INNER JOIN [dbo].[BillOfMaterials] b 
-            ON cte.[ProductAssemblyID] = b.[ComponentID]
-            INNER JOIN [dbo].[Product] p 
-            ON b.[ProductAssemblyID] = p.[ProductID] 
-        WHERE @CheckDate >= b.[StartDate] 
-            AND @CheckDate <= ISNULL(b.[EndDate], @CheckDate)
+        SELECT e."BusinessEntityID", e."OrganizationNode", p."FirstName", p."LastName", cte."RecursionLevel" + 1
+        FROM "Author" e
+            INNER JOIN emp_cte cte ON e."OrganizationNode" = LEFT(cte."OrganizationNode", LENGTH(cte."OrganizationNode") - 1)
+            INNER JOIN "Person" p ON p."BusinessEntityID" = e."BusinessEntityID"
         )
-    SELECT b.[ProductAssemblyID], b.[ComponentID], b.[ComponentDesc], SUM(b.[PerAssemblyQty]) AS [TotalQuantity] , b.[StandardCost], b.[ListPrice], b.[BOMLevel], b.[RecursionLevel]
-    FROM [BOM_cte] b
-    GROUP BY b.[ComponentID], b.[ComponentDesc], b.[ProductAssemblyID], b.[BOMLevel], b.[RecursionLevel], b.[StandardCost], b.[ListPrice]
-    ORDER BY b.[BOMLevel], b.[ProductAssemblyID], b.[ComponentID]
-    OPTION (MAXRECURSION 25) 
-END;
-GO
+    SELECT cte."RecursionLevel", cte."OrganizationNode",
+           p."FirstName" AS "ManagerFirstName", p."LastName" AS "ManagerLastName",
+           cte."BusinessEntityID", cte."FirstName", cte."LastName"
+    FROM emp_cte cte
+        INNER JOIN "Author" e ON e."OrganizationNode" = LEFT(cte."OrganizationNode", LENGTH(cte."OrganizationNode") - 1)
+        INNER JOIN "Person" p ON p."BusinessEntityID" = e."BusinessEntityID"
+    ORDER BY cte."RecursionLevel", cte."OrganizationNode";
+$$;
+            
+CREATE OR REPLACE FUNCTION uspgetwhereuseproductid(
+    p_startproductid int,
+    p_checkdate timestamp
+)
+RETURNS TABLE(
+    "ProductAssemblyID" int,
+    "ComponentID" int,
+    "ComponentDesc" varchar(100),
+    "TotalQuantity" decimal(8,2),
+    "StandardCost" numeric(19,4),
+    "ListPrice" numeric(19,4),
+    "BOMLevel" smallint,
+    "RecursionLevel" int
+)
+LANGUAGE sql
+AS $$
+    WITH RECURSIVE bom_cte("ProductAssemblyID", "ComponentID", "ComponentDesc", "PerAssemblyQty", "StandardCost", "ListPrice", "BOMLevel", "RecursionLevel")
+    AS (
+        SELECT b."ProductAssemblyID", b."ComponentID", p."Name", b."PerAssemblyQty", p."StandardCost", p."ListPrice", b."BOMLevel", 0
+        FROM "BillOfMaterials" b
+            INNER JOIN "Product" p ON b."ProductAssemblyID" = p."ProductID"
+        WHERE b."ComponentID" = p_startproductid
+            AND p_checkdate >= b."StartDate"
+            AND p_checkdate <= COALESCE(b."EndDate", p_checkdate)
+        UNION ALL
+        SELECT b."ProductAssemblyID", b."ComponentID", p."Name", b."PerAssemblyQty", p."StandardCost", p."ListPrice", b."BOMLevel", cte."RecursionLevel" + 1
+        FROM bom_cte cte
+            INNER JOIN "BillOfMaterials" b ON cte."ProductAssemblyID" = b."ComponentID"
+            INNER JOIN "Product" p ON b."ProductAssemblyID" = p."ProductID"
+        WHERE p_checkdate >= b."StartDate"
+            AND p_checkdate <= COALESCE(b."EndDate", p_checkdate)
+        )
+    SELECT b."ProductAssemblyID", b."ComponentID", b."ComponentDesc", SUM(b."PerAssemblyQty") AS "TotalQuantity", b."StandardCost", b."ListPrice", b."BOMLevel", b."RecursionLevel"
+    FROM bom_cte b
+    GROUP BY b."ComponentID", b."ComponentDesc", b."ProductAssemblyID", b."BOMLevel", b."RecursionLevel", b."StandardCost", b."ListPrice"
+    ORDER BY b."BOMLevel", b."ProductAssemblyID", b."ComponentID";
+$$;
 
-CREATE PROCEDURE [dbo].[uspPrintError] 
-AS
+CREATE OR REPLACE FUNCTION uspprinterror()
+RETURNS void
+LANGUAGE plpgsql
+AS $$
 BEGIN
-    SET NOCOUNT ON;
-
-    -- Print error information. 
-    PRINT 'Error ' + CONVERT(varchar(50), ERROR_NUMBER()) +
-          ', Severity ' + CONVERT(varchar(5), ERROR_SEVERITY()) +
-          ', State ' + CONVERT(varchar(5), ERROR_STATE()) + 
-          ', Procedure ' + ISNULL(ERROR_PROCEDURE(), '-') + 
-          ', Line ' + CONVERT(varchar(5), ERROR_LINE());
-    PRINT ERROR_MESSAGE();
+    -- Print error information using RAISE NOTICE
+    RAISE NOTICE 'An error occurred: % %', SQLSTATE, SQLERRM;
 END;
-GO
+$$;
 
-CREATE OR ALTER PROCEDURE [dbo].[uspLogError] 
-    @ErrorLogID [int] = 0 OUTPUT 
-AS
+CREATE OR REPLACE FUNCTION usplogError(OUT p_errorlogid int)
+RETURNS int
+LANGUAGE plpgsql
+AS $$
 BEGIN
-    SET NOCOUNT ON;
-    SET @ErrorLogID = 0;
+    p_errorlogid := 0;
 
-    BEGIN TRY
-        IF ERROR_NUMBER() IS NULL
-            RETURN;
-
-        INSERT [dbo].[ErrorLog] 
+    BEGIN
+        INSERT INTO "ErrorLog"
             (
-            [UserName], 
-            [ErrorNumber], 
-            [ErrorSeverity], 
-            [ErrorState], 
-            [ErrorProcedure], 
-            [ErrorLine], 
-            [ErrorMessage]
-            ) 
-        VALUES 
+            "UserName",
+            "ErrorNumber",
+            "ErrorSeverity",
+            "ErrorState",
+            "ErrorProcedure",
+            "ErrorLine",
+            "ErrorMessage"
+            )
+        VALUES
             (
-            SUSER_SNAME(), 
-            ERROR_NUMBER(),
-            ERROR_SEVERITY(),
-            ERROR_STATE(),
-            ERROR_PROCEDURE(),
-            ERROR_LINE(),
-            ERROR_MESSAGE()
+            CURRENT_USER,
+            0,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            SQLERRM
             );
 
-        SET @ErrorLogID = SCOPE_IDENTITY();
-    END TRY
-    BEGIN CATCH
-        PRINT 'An error occurred in stored procedure uspLogError: ';
-        EXECUTE [dbo].[uspPrintError];
-        RETURN -1;
-    END CATCH
+        p_errorlogid := lastval();
+    EXCEPTION WHEN OTHERS THEN
+        RAISE NOTICE 'An error occurred in function usplogError: % %', SQLSTATE, SQLERRM;
+        p_errorlogid := -1;
+    END;
 END;
-GO
+$$;
 
-CREATE PROCEDURE [dbo].[uspUpdateAuthorLogin]
-    @BusinessEntityID [int], 
-    @OrganizationNode [nvarchar](4000), 
-    @LoginID [nvarchar](256),
-    @JobTitle [nvarchar](50),
-    @HireDate [datetime],
-    @CurrentFlag [dbo].[Flag]
-WITH EXECUTE AS CALLER
-AS
+CREATE OR REPLACE FUNCTION uspupdateauthorlogin(
+    p_businessentityid int,
+    p_organizationnode varchar(4000),
+    p_loginid varchar(256),
+    p_jobtitle varchar(50),
+    p_hiredate date,
+    p_currentflag boolean
+)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
 BEGIN
-    SET NOCOUNT ON;
-
-    BEGIN TRY
-        UPDATE [dbo].[Author] 
-        SET [OrganizationNode] = @OrganizationNode 
-            ,[LoginID] = @LoginID 
-            ,[JobTitle] = @JobTitle 
-            ,[HireDate] = @HireDate 
-            ,[CurrentFlag] = @CurrentFlag 
-        WHERE [BusinessEntityID] = @BusinessEntityID;
-    END TRY
-    BEGIN CATCH
-        EXECUTE [dbo].[uspLogError];
-    END CATCH;
+    UPDATE "Author"
+    SET "OrganizationNode" = p_organizationnode,
+        "LoginID" = p_loginid,
+        "JobTitle" = p_jobtitle,
+        "HireDate" = p_hiredate,
+        "CurrentFlag" = p_currentflag
+    WHERE "BusinessEntityID" = p_businessentityid;
+EXCEPTION WHEN OTHERS THEN
+    PERFORM usplogError(0);
 END;
-GO
+$$;
       
-CREATE PROCEDURE [dbo].[uspUpdateAuthorPersonalInfo]
-    @BusinessEntityID [int], 
-    @NationalIDNumber [nvarchar](15), 
-    @BirthDate [datetime], 
-    @MaritalStatus [nchar](1), 
-    @Gender [nchar](1)
-WITH EXECUTE AS CALLER
-AS
+CREATE OR REPLACE FUNCTION uspupdateauthorpersonalinfo(
+    p_businessentityid int,
+    p_nationalidnumber varchar(15),
+    p_birthdate date,
+    p_maritalstatus char(1),
+    p_gender char(1)
+)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
 BEGIN
-    SET NOCOUNT ON;
-
-    BEGIN TRY
-        UPDATE [dbo].[Author] 
-        SET [NationalIDNumber] = @NationalIDNumber 
-            ,[BirthDate] = @BirthDate 
-            ,[MaritalStatus] = @MaritalStatus 
-            ,[Gender] = @Gender 
-        WHERE [BusinessEntityID] = @BusinessEntityID;
-    END TRY
-    BEGIN CATCH
-        EXECUTE [dbo].[uspLogError];
-    END CATCH;
+    UPDATE "Author"
+    SET "NationalIDNumber" = p_nationalidnumber,
+        "BirthDate" = p_birthdate,
+        "MaritalStatus" = p_maritalstatus,
+        "Gender" = p_gender
+    WHERE "BusinessEntityID" = p_businessentityid;
+EXCEPTION WHEN OTHERS THEN
+    PERFORM usplogError(0);
 END;
-GO
+$$;
 
-CREATE PROCEDURE [dbo].[uspDeleteAuthor]
-    @BusinessEntityID [int]
-WITH EXECUTE AS CALLER
-AS
+CREATE OR REPLACE FUNCTION uspdeleteauthor(
+    p_businessentityid int
+)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_rows_affected int;
 BEGIN
-    SET NOCOUNT ON;
+    DELETE FROM "Author"
+    WHERE "BusinessEntityID" = p_businessentityid;
 
-    BEGIN TRY
-        DELETE FROM [dbo].[Author]
-        WHERE [BusinessEntityID] = @BusinessEntityID;
+    GET DIAGNOSTICS v_rows_affected = ROW_COUNT;
 
-        -- Check if the delete was successful
-        IF @@ROWCOUNT = 0
-        BEGIN
-            RAISERROR('No author found with the provided BusinessEntityID.', 16, 1);
-            RETURN;
-        END
-    END TRY
-    BEGIN CATCH
-        -- Log the error and re-throw
-        EXECUTE [dbo].[uspLogError];
-        THROW;
-    END CATCH;
+    IF v_rows_affected = 0 THEN
+        RAISE EXCEPTION 'No author found with the provided BusinessEntityID.';
+    END IF;
+EXCEPTION WHEN OTHERS THEN
+    PERFORM usplogError(0);
+    RAISE;
 END;
-GO
+$$;
 
-CREATE PROCEDURE [dbo].[uspGetProductData]
-    @my_cursor CURSOR VARYING OUTPUT
-AS
-BEGIN
-    -- Open a cursor for the SELECT query
-    SET @my_cursor = CURSOR FOR
-    SELECT
-        ProductID,
-        Name,
-        ProductNumber,
-        SafetyStockLevel
-    FROM dbo.Product;
-    -- Open the cursor to make it available to the caller
-    OPEN @my_cursor;
-END;
-GO
+CREATE OR REPLACE FUNCTION uspgetproductdata()
+RETURNS TABLE(
+    "ProductID" int,
+    "Name" varchar(100),
+    "ProductNumber" varchar(25),
+    "SafetyStockLevel" smallint
+)
+LANGUAGE sql
+AS $$
+    SELECT "ProductID", "Name", "ProductNumber", "SafetyStockLevel"
+    FROM "Product";
+$$;
 
-CREATE FUNCTION [dbo].[ufnGetAccountingEndDate]()
-RETURNS [datetime] 
-AS 
-BEGIN
-    RETURN DATEADD(millisecond, -2, CONVERT(datetime, '20040701', 112));
-END;
-GO
+CREATE OR REPLACE FUNCTION ufngetaccountingenddate()
+RETURNS timestamp
+LANGUAGE sql
+AS $$
+    SELECT TIMESTAMP '2004-07-01' - INTERVAL '2 milliseconds';
+$$;
             
-CREATE FUNCTION [dbo].[ufnGetAccountingStartDate]()
-RETURNS [datetime] 
-AS 
-BEGIN
-    RETURN CONVERT(datetime, '20030701', 112);
-END;
-GO
+CREATE OR REPLACE FUNCTION ufngetaccountingstartdate()
+RETURNS timestamp
+LANGUAGE sql
+AS $$
+    SELECT TIMESTAMP '2003-07-01';
+$$;
             
-CREATE FUNCTION [dbo].[ufnGetDocumentStatusText](@Status [tinyint])
-RETURNS [nvarchar](16) 
-AS 
-BEGIN
-    DECLARE @ret [nvarchar](16);
-
-    SET @ret = 
-        CASE @Status
-            WHEN 1 THEN N'Pending approval'
-            WHEN 2 THEN N'Approved'
-            WHEN 3 THEN N'Obsolete'
-            ELSE N'** Invalid **'
-        END;
-    
-    RETURN @ret
-END;
-GO
+CREATE OR REPLACE FUNCTION ufngetdocumentstatustext(p_status smallint)
+RETURNS text
+LANGUAGE sql
+AS $$
+    SELECT CASE p_status
+        WHEN 1 THEN 'Pending approval'
+        WHEN 2 THEN 'Approved'
+        WHEN 3 THEN 'Obsolete'
+        ELSE '** Invalid **'
+    END;
+$$;
           
-CREATE FUNCTION [dbo].[ufnGetPurchaseOrderStatusText](@Status [tinyint])
-RETURNS [nvarchar](15) 
-AS 
-BEGIN
-    DECLARE @ret [nvarchar](15);
-
-    SET @ret = 
-        CASE @Status
-            WHEN 1 THEN 'Pending'
-            WHEN 2 THEN 'Approved'
-            WHEN 3 THEN 'Rejected'
-            WHEN 4 THEN 'Complete'
-            ELSE '** Invalid **'
-        END;
-    
-    RETURN @ret
-END;
-GO
+CREATE OR REPLACE FUNCTION ufngetpurchaseorderstatustext(p_status smallint)
+RETURNS text
+LANGUAGE sql
+AS $$
+    SELECT CASE p_status
+        WHEN 1 THEN 'Pending'
+        WHEN 2 THEN 'Approved'
+        WHEN 3 THEN 'Rejected'
+        WHEN 4 THEN 'Complete'
+        ELSE '** Invalid **'
+    END;
+$$;
             
-CREATE FUNCTION [dbo].[ufnGetSalesOrderStatusText](@Status [tinyint])
-RETURNS [nvarchar](15) 
-AS 
-BEGIN
-    DECLARE @ret [nvarchar](15);
-
-    SET @ret = 
-        CASE @Status
-            WHEN 1 THEN 'In process'
-            WHEN 2 THEN 'Approved'
-            WHEN 3 THEN 'Backordered'
-            WHEN 4 THEN 'Rejected'
-            WHEN 5 THEN 'Shipped'
-            WHEN 6 THEN 'Cancelled'
-            ELSE '** Invalid **'
-        END;
-    
-    RETURN @ret
-END;
-GO
+CREATE OR REPLACE FUNCTION ufngetsalesorderstatustext(p_status smallint)
+RETURNS text
+LANGUAGE sql
+AS $$
+    SELECT CASE p_status
+        WHEN 1 THEN 'In process'
+        WHEN 2 THEN 'Approved'
+        WHEN 3 THEN 'Backordered'
+        WHEN 4 THEN 'Rejected'
+        WHEN 5 THEN 'Shipped'
+        WHEN 6 THEN 'Cancelled'
+        ELSE '** Invalid **'
+    END;
+$$;
                     
-CREATE FUNCTION [dbo].[ufnLeadingZeros](
-    @Value int
-) 
-RETURNS varchar(8) 
-WITH SCHEMABINDING 
-AS 
-BEGIN
-    DECLARE @ReturnValue varchar(8);
-
-    SET @ReturnValue = CONVERT(varchar(8), @Value);
-    SET @ReturnValue = REPLICATE('0', 8 - DATALENGTH(@ReturnValue)) + @ReturnValue;
-
-    RETURN (@ReturnValue);
-END;
-GO
+CREATE OR REPLACE FUNCTION ufnleadingzeros(p_value int)
+RETURNS varchar(8)
+LANGUAGE sql
+AS $$
+    SELECT LPAD(p_value::varchar, 8, '0');
+$$;
 
 -- ------------ Write CREATE-OTHER-stage scripts -----------
 
-USE [BobsUsedBookStore]
-GO
-            
-CREATE TABLE [dbo].[Members](
-    [CustomerID] INT PRIMARY KEY,
-    [FirstName] NVARCHAR(50),
-    [LastName] NVARCHAR(50),
-    [Email] NVARCHAR(100),
-    [Phone] NVARCHAR(20),
-    [RegistrationDate] DATE,
-    [TotalOrderSum] DECIMAL(10,2)
-)
-ON [PRIMARY];
-GO
+CREATE TABLE "Members"(
+    "CustomerID" INT PRIMARY KEY,
+    "FirstName" VARCHAR(50),
+    "LastName" VARCHAR(50),
+    "Email" VARCHAR(100),
+    "Phone" VARCHAR(20),
+    "RegistrationDate" DATE,
+    "TotalOrderSum" DECIMAL(10,2)
+);
 
-CREATE TABLE [dbo].[Shopping](
-    [OrderID] INT PRIMARY KEY,
-    [CustomerID] INT,
-    [OrderDate] DATETIME,
-    [TotalAmount] DECIMAL(10,2),
-    [Status] NVARCHAR(20)
-)
-ON [PRIMARY];
-GO
+CREATE TABLE "Shopping"(
+    "OrderID" INT PRIMARY KEY,
+    "CustomerID" INT,
+    "OrderDate" TIMESTAMP,
+    "TotalAmount" DECIMAL(10,2),
+    "Status" VARCHAR(20)
+);
 
-CREATE TABLE [dbo].[Coupons](
-    [TicketID] INT PRIMARY KEY,
-    [CustomerID] INT,
-    [OrderID] INT,
-    [IssueDescription] NVARCHAR(MAX),
-    [CreatedDate] DATETIME,
-    [ResolvedDate] DATETIME,
-    [Status] NVARCHAR(20),
-    [OSUser] VARCHAR(10)
-)
-ON [PRIMARY];
-GO
+CREATE TABLE "Coupons"(
+    "TicketID" INT PRIMARY KEY,
+    "CustomerID" INT,
+    "OrderID" INT,
+    "IssueDescription" TEXT,
+    "CreatedDate" TIMESTAMP,
+    "ResolvedDate" TIMESTAMP,
+    "Status" VARCHAR(20),
+    "OSUser" VARCHAR(10)
+);
 
-CREATE TABLE [dbo].[ProductSaleRegions](
-    [RegionID] INT NOT NULL,
-    [RegionName] VARCHAR(50) NOT NULL
-)
-ON [PRIMARY];
-GO
+CREATE TABLE "ProductSaleRegions"(
+    "RegionID" INT NOT NULL,
+    "RegionName" VARCHAR(50) NOT NULL
+);
 
-CREATE TABLE [dbo].[ProductSales](
-    [SaleID] NUMERIC NOT NULL,
-    [ProductID] INT NOT NULL,
-    [SaleDate] DATE NOT NULL,
-    [Quantity] NUMERIC(10,0) NOT NULL,
-    [UnitPrice] NUMERIC(9,2) NOT NULL,
-    [TotalAmount] NUMERIC(11,2) NOT NULL,
-    [CustomerID] INT NOT NULL,
-    [SalePrice] NUMERIC(9,2),
-    [RegionID] NUMERIC(10,0)
-)
-ON [PRIMARY];
-GO
+CREATE TABLE "ProductSales"(
+    "SaleID" NUMERIC NOT NULL,
+    "ProductID" INT NOT NULL,
+    "SaleDate" DATE NOT NULL,
+    "Quantity" NUMERIC(10,0) NOT NULL,
+    "UnitPrice" NUMERIC(9,2) NOT NULL,
+    "TotalAmount" NUMERIC(11,2) NOT NULL,
+    "CustomerID" INT NOT NULL,
+    "SalePrice" NUMERIC(9,2),
+    "RegionID" NUMERIC(10,0)
+);
 
 -- Create views
-CREATE VIEW [dbo].[VwTopMembers] AS
-SELECT * 
+CREATE VIEW "VwTopMembers" AS
+SELECT *
 FROM (
-    SELECT TOP 50 PERCENT 
-        c.[CustomerID], 
-        c.[FirstName], 
-        c.[LastName], 
-        SUM(o.[TotalAmount]) AS [TotalSpent]
-    FROM [dbo].[Members] c
-    JOIN [dbo].[Shopping] o ON c.[CustomerID] = o.[CustomerID]
-    GROUP BY c.[CustomerID], c.[FirstName], c.[LastName]
-    ORDER BY [TotalSpent] DESC
-) sub;
-GO
+    SELECT
+        c."CustomerID",
+        c."FirstName",
+        c."LastName",
+        SUM(o."TotalAmount") AS "TotalSpent",
+        ROW_NUMBER() OVER (ORDER BY SUM(o."TotalAmount") DESC) AS rn,
+        COUNT(*) OVER () AS total_count
+    FROM "Members" c
+    JOIN "Shopping" o ON c."CustomerID" = o."CustomerID"
+    GROUP BY c."CustomerID", c."FirstName", c."LastName"
+) sub
+WHERE rn <= CEIL(total_count / 2.0);
 
-CREATE VIEW [dbo].[VwOpenCoupons] AS
-SELECT 
-    t.[TicketID], 
-    c.[FirstName], 
-    c.[LastName], 
-    t.[IssueDescription], 
-    t.[CreatedDate], 
-    DATEDIFF(DAY, t.[CreatedDate], GETDATE()) AS [DaysOpen]
-FROM [dbo].[Coupons] t
-JOIN [dbo].[Members] c ON t.[CustomerID] = c.[CustomerID]
-WHERE t.[Status] = 'Open' AND t.[OSUser] = CURRENT_USER;
-GO
+CREATE VIEW "VwOpenCoupons" AS
+SELECT
+    t."TicketID",
+    c."FirstName",
+    c."LastName",
+    t."IssueDescription",
+    t."CreatedDate",
+    (CURRENT_DATE - t."CreatedDate"::date) AS "DaysOpen"
+FROM "Coupons" t
+JOIN "Members" c ON t."CustomerID" = c."CustomerID"
+WHERE t."Status" = 'Open' AND t."OSUser" = CURRENT_USER;
 
-CREATE VIEW [dbo].[VwCustomerShopping] AS
-SELECT 
-    o.[OrderID],
-    c.[FirstName] + ' ' + c.[LastName] AS [CustomerName],
-    o.[OrderDate],
-    o.[TotalAmount],
-    o.[Status],
-    FORMATMESSAGE(
+CREATE VIEW "VwCustomerShopping" AS
+SELECT
+    o."OrderID",
+    c."FirstName" || ' ' || c."LastName" AS "CustomerName",
+    o."OrderDate",
+    o."TotalAmount",
+    o."Status",
+    format(
         'Hi, %s! Your order #%s for $%s will be shipped shortly. Thank you!',
-        c.[FirstName],
-        CAST(o.[OrderID] AS VARCHAR),
-        CAST(o.[TotalAmount] AS VARCHAR)
-    ) AS [GreetingMessage]
-FROM [dbo].[Shopping] o
-JOIN [dbo].[Members] c ON c.[CustomerID] = o.[CustomerID];
-GO
+        c."FirstName",
+        o."OrderID"::varchar,
+        o."TotalAmount"::varchar
+    ) AS "GreetingMessage"
+FROM "Shopping" o
+JOIN "Members" c ON c."CustomerID" = o."CustomerID";
 
-CREATE VIEW [dbo].[VwRegionalSales] ([RegionName], [RegionSalesSum]) AS
-SELECT 
-    CHOOSE([RegionID], 
-           'North America', 'Europe', 'Asia', 'South America', 'Africa', 
-           'Australia', 'Middle East', 'Central America', 'Eastern Europe', 
-           'Western Europe') AS [RegionName],
-    SUM([Quantity] * [SalePrice]) AS [RegionSalesSum]
-FROM [dbo].[ProductSales]
-GROUP BY CHOOSE([RegionID], 
-                'North America', 'Europe', 'Asia', 'South America', 'Africa', 
-                'Australia', 'Middle East', 'Central America', 'Eastern Europe', 
-                'Western Europe');
-GO
+CREATE VIEW "VwRegionalSales" ("RegionName", "RegionSalesSum") AS
+SELECT
+    CASE "RegionID"::int
+        WHEN 1 THEN 'North America'
+        WHEN 2 THEN 'Europe'
+        WHEN 3 THEN 'Asia'
+        WHEN 4 THEN 'South America'
+        WHEN 5 THEN 'Africa'
+        WHEN 6 THEN 'Australia'
+        WHEN 7 THEN 'Middle East'
+        WHEN 8 THEN 'Central America'
+        WHEN 9 THEN 'Eastern Europe'
+        WHEN 10 THEN 'Western Europe'
+        ELSE NULL
+    END AS "RegionName",
+    SUM("Quantity" * "SalePrice") AS "RegionSalesSum"
+FROM "ProductSales"
+GROUP BY "RegionID"::int;
 
 -- Create procedures
-CREATE PROCEDURE [dbo].[uspGetTopRegion]
-    @Percent INT
-AS
+CREATE OR REPLACE FUNCTION uspgettopregion(
+    p_percent int
+)
+RETURNS TABLE(
+    "RegionID" int,
+    "RegionName" varchar(50),
+    "NumberOfSales" bigint,
+    "TotalSalesAmount" numeric,
+    "NumberOfMembers" bigint
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_limit int;
 BEGIN
-    WITH [HalfYearSales] AS (
-        SELECT 
-            psr.[RegionID],
-            psr.[RegionName],
-            COUNT(ps.[SaleID]) AS [NumberOfSales],
-            SUM(ps.[TotalAmount]) AS [TotalSalesAmount],
-            COUNT(DISTINCT ps.[CustomerID]) AS [NumberOfMembers]
-        FROM 
-            [dbo].[ProductSaleRegions] psr
-        LEFT JOIN 
-            [dbo].[ProductSales] ps ON psr.[RegionID] = ps.[RegionID]
-        WHERE 
-            ps.[SaleDate] >= DATEADD(MONTH, -6, GETDATE())
-        GROUP BY 
-            psr.[RegionID], psr.[RegionName]
+    WITH halfy_ear_sales AS (
+        SELECT
+            psr."RegionID",
+            psr."RegionName",
+            COUNT(ps."SaleID") AS "NumberOfSales",
+            SUM(ps."TotalAmount") AS "TotalSalesAmount",
+            COUNT(DISTINCT ps."CustomerID") AS "NumberOfMembers"
+        FROM "ProductSaleRegions" psr
+        LEFT JOIN "ProductSales" ps ON psr."RegionID" = ps."RegionID"
+        WHERE ps."SaleDate" >= CURRENT_DATE - INTERVAL '6 months'
+        GROUP BY psr."RegionID", psr."RegionName"
     )
-    SELECT * FROM (
-        SELECT TOP 10 PERCENT * FROM [HalfYearSales] WHERE @Percent = 10 ORDER BY [NumberOfSales] DESC
-        UNION ALL 
-        SELECT TOP 20 PERCENT * FROM [HalfYearSales] WHERE @Percent = 20 ORDER BY [NumberOfSales] DESC
-        UNION ALL 
-        SELECT TOP 30 PERCENT * FROM [HalfYearSales] WHERE @Percent = 30 ORDER BY [NumberOfSales] DESC
-        UNION ALL 
-        SELECT TOP 40 PERCENT * FROM [HalfYearSales] WHERE @Percent = 40 ORDER BY [NumberOfSales] DESC
-        UNION ALL 
-        SELECT TOP 50 PERCENT * FROM [HalfYearSales] WHERE @Percent = 50 ORDER BY [NumberOfSales] DESC
-    ) q
-    ORDER BY [NumberOfSales] DESC, [TotalSalesAmount] DESC;
+    SELECT h."RegionID", h."RegionName", h."NumberOfSales", h."TotalSalesAmount", h."NumberOfMembers"
+    INTO v_limit
+    FROM halfy_ear_sales h
+    ORDER BY h."NumberOfSales" DESC
+    LIMIT (SELECT CEIL(COUNT(*) * p_percent / 100.0) FROM halfy_ear_sales);
+
+    RETURN QUERY
+    WITH halfy_ear_sales AS (
+        SELECT
+            psr."RegionID",
+            psr."RegionName",
+            COUNT(ps."SaleID") AS "NumberOfSales",
+            SUM(ps."TotalAmount") AS "TotalSalesAmount",
+            COUNT(DISTINCT ps."CustomerID") AS "NumberOfMembers"
+        FROM "ProductSaleRegions" psr
+        LEFT JOIN "ProductSales" ps ON psr."RegionID" = ps."RegionID"
+        WHERE ps."SaleDate" >= CURRENT_DATE - INTERVAL '6 months'
+        GROUP BY psr."RegionID", psr."RegionName"
+    )
+    SELECT h."RegionID", h."RegionName", h."NumberOfSales", h."TotalSalesAmount", h."NumberOfMembers"
+    FROM halfy_ear_sales h
+    ORDER BY h."NumberOfSales" DESC, h."TotalSalesAmount" DESC
+    LIMIT (SELECT CEIL(COUNT(*) * p_percent / 100.0) FROM halfy_ear_sales);
 END;
-GO
+$$;
 
-CREATE OR ALTER PROCEDURE [dbo].[uspDeleteOldCoupons]
-    @DaysOld INT
-AS
+CREATE OR REPLACE FUNCTION uspdeleteoldcoupons(
+    p_daysold int
+)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_deleted_count int := 0;
+    v_coupons_count int;
 BEGIN
-    DECLARE @DeletedCount INT = 0;
-    
-    SELECT [TicketID], [CreatedDate]
-    INTO #CouponsToDelete
-    FROM [dbo].[Coupons]
-    WHERE TRIM([Status]) = 'Closed' AND [ResolvedDate] <= DATEADD(DAY, -@DaysOld, GETDATE());
+    CREATE TEMP TABLE coupons_to_delete AS
+    SELECT "TicketID", "CreatedDate"
+    FROM "Coupons"
+    WHERE TRIM("Status") = 'Closed' AND "ResolvedDate" <= CURRENT_DATE - p_daysold * INTERVAL '1 day';
 
-    DECLARE @CouponsCount INT;
-    SELECT @CouponsCount = COUNT(*) FROM #CouponsToDelete;
+    SELECT COUNT(*) INTO v_coupons_count FROM coupons_to_delete;
 
-    IF @CouponsCount > 0
-    BEGIN
-        DELETE t
-        FROM [dbo].[Coupons] t
-        INNER JOIN #CouponsToDelete d ON t.[TicketID] = d.[TicketID];
-        
-        SET @DeletedCount = @@ROWCOUNT;
-        PRINT 'Deleted ' + CAST(@DeletedCount AS NVARCHAR(10)) + ' coupons.';
-    END
+    IF v_coupons_count > 0 THEN
+        DELETE FROM "Coupons" t
+        USING coupons_to_delete d
+        WHERE t."TicketID" = d."TicketID";
+
+        GET DIAGNOSTICS v_deleted_count = ROW_COUNT;
+        RAISE NOTICE 'Deleted % coupons.', v_deleted_count;
     ELSE
-    BEGIN
-        PRINT 'No coupons found matching the criteria.';
-    END
+        RAISE NOTICE 'No coupons found matching the criteria.';
+    END IF;
+
+    DROP TABLE IF EXISTS coupons_to_delete;
 END;
-GO
+$$;
 
-CREATE OR ALTER PROCEDURE [dbo].[uspProcessRefunds]
-AS
+CREATE OR REPLACE FUNCTION uspprocessrefunds()
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_refund_count int := 0;
+    v_max_id int;
 BEGIN
-    SET NOCOUNT ON;
+    SELECT MAX("TicketID") INTO v_max_id FROM "Coupons";
 
-    DECLARE @RefundCount INT = 0;
-    DECLARE @MaxID INT;
+    CREATE TEMP TABLE refund_requests AS
+    SELECT "OrderID", "CustomerID", "TotalAmount"
+    FROM "Shopping"
+    WHERE TRIM("Status") = 'Refund Requested';
 
-    SELECT @MaxID = MAX([TicketID]) FROM [dbo].[Coupons];
-    
-    SELECT [OrderID], [CustomerID], [TotalAmount]
-    INTO #RefundRequests
-    FROM [dbo].[Shopping]
-    WHERE TRIM([Status]) = 'Refund Requested';
-    
-    UPDATE o
-    SET [Status] = 'Refunded'
-    FROM [dbo].[Shopping] o
-    INNER JOIN #RefundRequests r ON o.[OrderID] = r.[OrderID];
-    
-    INSERT INTO [dbo].[Coupons] ([TicketID], [CustomerID], [OrderID], [IssueDescription], [CreatedDate], [Status])
-    SELECT 
-        @MaxID + ROW_NUMBER() OVER (ORDER BY [OrderID]),
-        [CustomerID],
-        [OrderID],
-        'Refund processed for $' + CAST([TotalAmount] AS NVARCHAR(20)),
-        GETDATE(),
+    UPDATE "Shopping" o
+    SET "Status" = 'Refunded'
+    FROM refund_requests r
+    WHERE o."OrderID" = r."OrderID";
+
+    INSERT INTO "Coupons" ("TicketID", "CustomerID", "OrderID", "IssueDescription", "CreatedDate", "Status")
+    SELECT
+        v_max_id + ROW_NUMBER() OVER (ORDER BY "OrderID"),
+        "CustomerID",
+        "OrderID",
+        'Refund processed for $' || "TotalAmount"::varchar,
+        CURRENT_TIMESTAMP,
         'Closed'
-    FROM #RefundRequests;
+    FROM refund_requests;
 
-    SET @RefundCount = @@ROWCOUNT;
+    GET DIAGNOSTICS v_refund_count = ROW_COUNT;
 
-    PRINT 'Processed ' + CAST(@RefundCount AS NVARCHAR(10)) + ' refunds.';
+    RAISE NOTICE 'Processed % refunds.', v_refund_count;
 
-    DROP TABLE #RefundRequests;
+    DROP TABLE IF EXISTS refund_requests;
 END;
-GO
+$$;
 
-CREATE OR ALTER PROCEDURE [dbo].[uspShoppingLevelAmount]
-    @Percent INT,
-    @Amount NUMERIC
-AS
-BEGIN
-    SELECT 
-        [OrderID],
-        '|' + CASE 
-                WHEN @Percent > 100 THEN
-                    CASE 
-                        WHEN [TotalAmount] > @Amount THEN 'more than'
+CREATE OR REPLACE FUNCTION uspshoppinglevelamount(
+    p_percent int,
+    p_amount numeric
+)
+RETURNS TABLE("OrderID" int, "AmountLevel" text)
+LANGUAGE sql
+AS $$
+    SELECT
+        "OrderID",
+        '|' || CASE
+                WHEN p_percent > 100 THEN
+                    CASE
+                        WHEN "TotalAmount" > p_amount THEN 'more than'
                         ELSE 'less than'
                     END
-              END + '|' AS [AmountLevel]
-    FROM [dbo].[Shopping];
-END;
-GO
+              END || '|' AS "AmountLevel"
+    FROM "Shopping";
+$$;
 
-CREATE OR ALTER FUNCTION [dbo].[ufnCalculateCustomerLifetimeValue]
-(
-    @CustomerID INT
+CREATE OR REPLACE FUNCTION ufncalculatecustomerlifetimevalue(
+    p_customerid int
 )
 RETURNS DECIMAL(10, 2)
-AS
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_total_spent DECIMAL(10, 2);
+    v_first_order_date DATE;
+    v_days_since_first_order int;
+    v_lifetime_value DECIMAL(10, 2);
 BEGIN
-    DECLARE @TotalSpent DECIMAL(10, 2);
-    DECLARE @FirstOrderDate DATE;
-    DECLARE @DaysSinceFirstOrder INT;
-    DECLARE @LifetimeValue DECIMAL(10, 2);
-    
-    SELECT 
-        @TotalSpent = SUM([TotalAmount]),
-        @FirstOrderDate = MIN([OrderDate])
-    FROM [dbo].[Shopping]
-    WHERE [CustomerID] = @CustomerID AND TRIM([Status]) != 'Refund Requested';
-    
-    SET @DaysSinceFirstOrder = DATEDIFF(DAY, @FirstOrderDate, GETDATE());
-    
-    IF @DaysSinceFirstOrder = 0
-        SET @LifetimeValue = @TotalSpent;
+    SELECT
+        SUM("TotalAmount"),
+        MIN("OrderDate"::date)
+    INTO v_total_spent, v_first_order_date
+    FROM "Shopping"
+    WHERE "CustomerID" = p_customerid AND TRIM("Status") != 'Refund Requested';
+
+    v_days_since_first_order := DATE_PART('day', CURRENT_DATE - v_first_order_date)::int;
+
+    IF v_days_since_first_order = 0 THEN
+        v_lifetime_value := v_total_spent;
     ELSE
-        SET @LifetimeValue = (@TotalSpent / @DaysSinceFirstOrder) * 365.25;
-    
-    RETURN @LifetimeValue;
+        v_lifetime_value := (v_total_spent / v_days_since_first_order) * 365.25;
+    END IF;
+
+    RETURN v_lifetime_value;
 END;
-GO
+$$;
 
 -- ============================================================================
 -- APPENDING DATA FROM adven-data.sql
@@ -1387,15 +947,20 @@ GO
   PARTICULAR PURPOSE.
 ============================================================================*/
 
+-- NOTE: The following data section contains CONVERT(datetime2, ...) patterns
+-- that need to be converted to PostgreSQL timestamp literals.
+-- Replace CONVERT(datetime2, 'YYYY-MM-DDTHH:MM:SS', 127) with 'YYYY-MM-DD HH:MM:SS'::timestamp
+-- Replace CONVERT(datetime, 'YYYY-MM-DD HH:MM:SS', 120) with 'YYYY-MM-DD HH:MM:SS'::timestamp
+-- Replace N'...' string prefixes with regular '...' string literals
 -- ******************************************************
 -- Load data
 -- ******************************************************
 
-INSERT INTO [dbo].[Author] (
-    [NationalIDNumber], [LoginID], [OrganizationNode],
-    [JobTitle], [BirthDate], [MaritalStatus], [Gender],
-    [HireDate], [VacationHours], [CurrentFlag],
-    [ModifiedDate]    
+INSERT INTO "Author" (
+    "NationalIDNumber", "LoginID", "OrganizationNode",
+    "JobTitle", "BirthDate", "MaritalStatus", "Gender",
+    "HireDate", "VacationHours", "CurrentFlag",
+    "ModifiedDate"    
 ) VALUES
     (N'295847284', N'adventure-works\ken0', NULL, N'Chief Executive Officer', '1969-01-29', N'S', N'M', '2009-01-14',99,1, '2014-06-30'),
     (N'245797967', N'adventure-works\terri0', N'58', N'Vice President of Engineering', '1971-08-01', N'S', N'F', '2008-01-31',1,1, '2014-06-30'),
@@ -1688,11 +1253,11 @@ INSERT INTO [dbo].[Author] (
     (N'668991357', N'adventure-works\jae0', N'95ED', N'Sales Representative', '1968-03-17', N'M', N'F', '2012-05-30',37,1, '2014-06-30'),
     (N'134219713', N'adventure-works\ranjit0', N'95EF', N'Sales Representative', '1975-09-30', N'S', N'M', '2012-05-30',34,1, '2014-06-30');
 
-SET DATEFORMAT ymd;
-INSERT INTO [dbo].[Person] (
-    [BusinessEntityID], [PersonType], [NameStyle], [Title], [FirstName],
-    [MiddleName], [LastName], [Suffix], [EmailPromotion], [AdditionalContactInfo],
-    [Demographics], [rowguid], [ModifiedDate]
+-- SET DATEFORMAT ymd; -- PostgreSQL uses ISO 8601 by default
+INSERT INTO "Person" (
+    "BusinessEntityID", "PersonType", "NameStyle", "Title", "FirstName",
+    "MiddleName", "LastName", "Suffix", "EmailPromotion", "AdditionalContactInfo",
+    "Demographics", "rowguid", "ModifiedDate"
 ) VALUES
     (1, N'EM', 0, NULL, N'Ken', N'J', N'Sánchez', NULL, 0, NULL, '<IndividualSurvey xmlns="http://schemas.microsoft.com/sqlserver/2004/07/adventure-works/IndividualSurvey"><TotalPurchaseYTD>0</TotalPurchaseYTD></IndividualSurvey>', '92C4279F-1207-48A3-8448-4636514EB7E2', CONVERT(datetime2, '2009-01-07T00:00:00', 127)),
     (2, N'EM', 0, NULL, N'Terri', N'Lee', N'Duffy', NULL, 1, NULL, '<IndividualSurvey xmlns="http://schemas.microsoft.com/sqlserver/2004/07/adventure-works/IndividualSurvey"><TotalPurchaseYTD>0</TotalPurchaseYTD></IndividualSurvey>', 'D8763459-8AA8-47CC-AFF7-C9079AF79033', CONVERT(datetime2, '2008-01-24T00:00:00', 127)),
@@ -2625,7 +2190,7 @@ INSERT INTO [dbo].[Person] (
     (1567, N'VC', 0, N'Mr.', N'Fred', N'A.', N'Ortiz', NULL, 0, NULL, '<IndividualSurvey xmlns="http://schemas.microsoft.com/sqlserver/2004/07/adventure-works/IndividualSurvey"><TotalPurchaseYTD>0</TotalPurchaseYTD></IndividualSurvey>', '72A644D6-789A-4E39-9BA0-7955E9E923C8', CONVERT(datetime2, '2012-01-17T00:00:00', 127)),
     (1569, N'VC', 0, N'Mr.', N'John', N'E.', N'Ortiz', NULL, 1, NULL, '<IndividualSurvey xmlns="http://schemas.microsoft.com/sqlserver/2004/07/adventure-works/IndividualSurvey"><TotalPurchaseYTD>0</TotalPurchaseYTD></IndividualSurvey>', '488B7FD6-4B8C-4E95-B3C4-0F54C0F2427C', CONVERT(datetime2, '2012-01-25T00:00:00', 127));
 
-SET DATEFORMAT ymd;
+-- SET DATEFORMAT ymd; -- PostgreSQL uses ISO 8601 by default
 INSERT INTO [dbo].[BillOfMaterials] (
     [ProductAssemblyID], [ComponentID], [StartDate], [EndDate], [UnitMeasureCode], [BOMLevel], [PerAssemblyQty], [ModifiedDate]
 ) VALUES
@@ -3613,12 +3178,12 @@ INSERT INTO [dbo].[BillOfMaterials] (
     (2375, 945, CONVERT(datetime, '2010-08-05 00:00:00', 120), NULL, N'EA', 1, 1.00, CONVERT(datetime, '2010-07-22 00:00:00', 120));
 
 SET IDENTITY_INSERT [dbo].[Product] ON;
-SET DATEFORMAT ymd;
-INSERT INTO [dbo].[Product] ([ProductID], [Name], [ProductNumber], [MakeFlag], [FinishedGoodsFlag], [Color], [SafetyStockLevel], [ReorderPoint], [StandardCost], [ListPrice], [Size], [SizeUnitMeasureCode], [WeightUnitMeasureCode], [Weight], [DaysToManufacture], [ProductLine], [Class], [Style], [ProductSubcategoryID], [ProductModelID], [SellStartDate], [SellEndDate], [DiscontinuedDate], [rowguid], [ModifiedDate])
+-- SET DATEFORMAT ymd; -- PostgreSQL uses ISO 8601 by default
+INSERT INTO "Product" ("ProductID", "Name", "ProductNumber", "MakeFlag", "FinishedGoodsFlag", "Color", "SafetyStockLevel", "ReorderPoint", "StandardCost", "ListPrice", "Size", "SizeUnitMeasureCode", "WeightUnitMeasureCode", "Weight", "DaysToManufacture", "ProductLine", "Class", "Style", "ProductSubcategoryID", "ProductModelID", "SellStartDate", "SellEndDate", "DiscontinuedDate", "rowguid", "ModifiedDate")
 VALUES
-(1, N'Adjustable Race', N'AR-5381', N'0', N'0', NULL, 1000, 750, 0, 0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, CONVERT(datetime, '2008-04-30 00:00:00', 120), NULL, NULL, '694215b7-08f7-4c0d-acb1-d734ba44c0c8', GETDATE()),
-(2, N'Bearing Ball', N'BA-8327', N'0', N'0', NULL, 1000, 750, 0, 0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, CONVERT(datetime, '2008-04-30 00:00:00', 120), NULL, NULL, '58ae3c20-4f3a-4749-a7d4-d568806cc537', GETDATE()),
-(3, N'BB Ball Bearing', N'BE-2349', N'1', N'0', NULL, 800, 600, 0, 0, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, CONVERT(datetime, '2008-04-30 00:00:00', 120), NULL, NULL, '9c21aed2-5bfa-4f18-bcb8-f11638dc2e4e', GETDATE()),
+(1, N'Adjustable Race', N'AR-5381', N'0', N'0', NULL, 1000, 750, 0, 0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, '2008-04-30 00:00:00'::timestamp, NULL, NULL, '694215b7-08f7-4c0d-acb1-d734ba44c0c8', CURRENT_TIMESTAMP),
+(2, N'Bearing Ball', N'BA-8327', N'0', N'0', NULL, 1000, 750, 0, 0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, '2008-04-30 00:00:00'::timestamp, NULL, NULL, '58ae3c20-4f3a-4749-a7d4-d568806cc537', CURRENT_TIMESTAMP),
+(3, N'BB Ball Bearing', N'BE-2349', N'1', N'0', NULL, 800, 600, 0, 0, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, '2008-04-30 00:00:00'::timestamp, NULL, NULL, '9c21aed2-5bfa-4f18-bcb8-f11638dc2e4e', CURRENT_TIMESTAMP),
 (4, N'Headset Ball Bearings', N'BE-2908', N'0', N'0', NULL, 800, 600, 0, 0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, CONVERT(datetime, '2008-04-30 00:00:00', 120), NULL, NULL, 'ecfed6cb-51ff-49b5-b06c-7d8ac834db8b', GETDATE()),
 (316, N'Blade', N'BL-2036', N'1', N'0', NULL, 800, 600, 0, 0, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, CONVERT(datetime, '2008-04-30 00:00:00', 120), NULL, NULL, 'e73e9750-603b-4131-89f5-3dd15ed5ff80', GETDATE()),
 (317, N'LL Crankarm', N'CA-5965', N'0', N'0', N'Black', 500, 375, 0, 0, NULL, NULL, NULL, NULL, 0, NULL, N'L', NULL, NULL, NULL, CONVERT(datetime, '2008-04-30 00:00:00', 120), NULL, NULL, '3c9d10b7-a6b2-4774-9963-c19dcee72fea', GETDATE()),
@@ -4304,8 +3869,8 @@ INSERT INTO [dbo].[Coupons] (
 (53, 3, 53, 'Unsatisfactory customer service', '2026-05-12', NULL, 'Open', CURRENT_USER),
 (54, 4, 54, 'Product discontinued', '2026-06-04', '2026-06-09', 'Closed', CURRENT_USER);
 
-INSERT INTO [dbo].[ProductSaleRegions] (
-    [RegionID], [RegionName]
+INSERT INTO "ProductSaleRegions" (
+    "RegionID", "RegionName"
 ) VALUES
     ('1', 'North America'),
     ('2', 'Europe'),
@@ -4317,10 +3882,9 @@ INSERT INTO [dbo].[ProductSaleRegions] (
     ('8', 'Central America'),
     ('9', 'Eastern Europe'),
     ('10', 'Western Europe');
-GO
 
-INSERT INTO [dbo].[ProductSales] (
-    [SaleID], [ProductID], [SaleDate], [Quantity], [UnitPrice], [TotalAmount], [CustomerID], [SalePrice], [RegionID]
+INSERT INTO "ProductSales" (
+    "SaleID", "ProductID", "SaleDate", "Quantity", "UnitPrice", "TotalAmount", "CustomerID", "SalePrice", "RegionID"
 ) VALUES
     ('334', '229', '2004-07-24', 3, 399.99, 3142.85, 385, 416.03, 8),
     ('335', '219', '2023-08-24', 1, 1299.73, 1267.45, 336, 1425.85, 5),
